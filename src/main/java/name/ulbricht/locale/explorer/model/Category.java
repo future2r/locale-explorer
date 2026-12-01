@@ -15,7 +15,7 @@ public enum Category {
 
     private final String id;
 
-    Category(String id) {
+    Category(final String id) {
         this.id = id;
     }
 
@@ -23,22 +23,22 @@ public enum Category {
     ///
     /// @return the identifier
     public String id() {
-        return id;
+        return this.id;
     }
 
     /// Returns the key of the translated name.
     ///
     /// @return the message key
     public String messageKey() {
-        return "category." + id;
+        return "category." + this.id;
     }
 
     /// Finds a category by its identifier, falling back to [#LOCALE].
     ///
     /// @param id the identifier, may be `null`
     /// @return the category
-    public static Category fromId(String id) {
-        for (var category : values()) {
+    public static Category fromId(final String id) {
+        for (final var category : values()) {
             if (category.id.equals(id)) {
                 return category;
             }

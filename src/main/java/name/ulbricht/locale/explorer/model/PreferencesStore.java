@@ -49,7 +49,7 @@ public final class PreferencesStore {
     /// Creates a store on the given node.
     ///
     /// @param node the preferences node
-    public PreferencesStore(Preferences node) {
+    public PreferencesStore(final Preferences node) {
         this.node = node;
     }
 
@@ -57,35 +57,35 @@ public final class PreferencesStore {
     ///
     /// @return the settings
     public Settings load() {
-        var uiLanguage = UiLanguage.fromTag(node.get(UI_LANGUAGE, null))
+        final var uiLanguage = UiLanguage.fromTag(this.node.get(UI_LANGUAGE, null))
                 .orElseGet(() -> UiLanguage.fromLocale(Locale.getDefault(Locale.Category.DISPLAY)));
-        var mainLocale = Locales.parseTags(node.get(MAIN_LOCALE, null)).stream()
+        final var mainLocale = Locales.parseTags(this.node.get(MAIN_LOCALE, null)).stream()
                 .findFirst()
                 .orElseGet(() -> Locale.getDefault(Locale.Category.FORMAT));
-        var compareLocales = Locales.parseTags(node.get(COMPARE_LOCALES, DEFAULT_COMPARE_LOCALES));
-        var zone = parseZone(node.get(ZONE, null));
+        final var compareLocales = Locales.parseTags(this.node.get(COMPARE_LOCALES, DEFAULT_COMPARE_LOCALES));
+        final var zone = parseZone(this.node.get(ZONE, null));
         return new Settings(
                 uiLanguage,
-                Theme.parse(node.get(THEME, null)),
-                node.getInt(FONT_SIZE, DEFAULT_FONT_SIZE),
+                Theme.parse(this.node.get(THEME, null)),
+                this.node.getInt(FONT_SIZE, DEFAULT_FONT_SIZE),
                 mainLocale,
                 compareLocales,
                 zone,
                 LocalDateTime.now(zone).truncatedTo(ChronoUnit.SECONDS),
-                Category.fromId(node.get(CATEGORY, null)));
+                Category.fromId(this.node.get(CATEGORY, null)));
     }
 
     /// Saves the settings.
     ///
     /// @param settings the settings
-    public void save(Settings settings) {
-        node.put(UI_LANGUAGE, settings.uiLanguage().tag());
-        node.put(THEME, settings.theme().name());
-        node.putInt(FONT_SIZE, settings.fontSize());
-        node.put(MAIN_LOCALE, settings.mainLocale().toLanguageTag());
-        node.put(COMPARE_LOCALES, Locales.formatTags(settings.compareLocales()));
-        node.put(ZONE, settings.zone().getId());
-        node.put(CATEGORY, settings.category().id());
+    public void save(final Settings settings) {
+        this.node.put(UI_LANGUAGE, settings.uiLanguage().tag());
+        this.node.put(THEME, settings.theme().name());
+        this.node.putInt(FONT_SIZE, settings.fontSize());
+        this.node.put(MAIN_LOCALE, settings.mainLocale().toLanguageTag());
+        this.node.put(COMPARE_LOCALES, Locales.formatTags(settings.compareLocales()));
+        this.node.put(ZONE, settings.zone().getId());
+        this.node.put(CATEGORY, settings.category().id());
         flush();
     }
 
@@ -95,13 +95,13 @@ public final class PreferencesStore {
     ///
     /// @param defaults the zones to use if none are stored
     /// @return the zones in display order
-    public List<ZoneId> loadWorldZones(List<ZoneId> defaults) {
-        var stored = node.get(WORLD_ZONES, null);
+    public List<ZoneId> loadWorldZones(final List<ZoneId> defaults) {
+        final var stored = this.node.get(WORLD_ZONES, null);
         if (stored == null) {
             return defaults;
         }
-        var zones = new ArrayList<ZoneId>();
-        for (var id : stored.split(",")) {
+        final var zones = new ArrayList<ZoneId>();
+        for (final var id : stored.split(",")) {
             if (!id.isBlank()) {
                 try {
                     zones.add(ZoneId.of(id.strip()));
@@ -116,8 +116,8 @@ public final class PreferencesStore {
     /// Saves the zones of the world clock.
     ///
     /// @param zones the zones in display order
-    public void saveWorldZones(List<ZoneId> zones) {
-        node.put(WORLD_ZONES, String.join(",", zones.stream().map(ZoneId::getId).toList()));
+    public void saveWorldZones(final List<ZoneId> zones) {
+        this.node.put(WORLD_ZONES, String.join(",", zones.stream().map(ZoneId::getId).toList()));
         flush();
     }
 
@@ -125,8 +125,8 @@ public final class PreferencesStore {
     ///
     /// @param fieldId the identifier of the field
     /// @return the entries
-    public List<String> loadHistory(String fieldId) {
-        var stored = node.get(HISTORY_PREFIX + fieldId, "");
+    public List<String> loadHistory(final String fieldId) {
+        final var stored = this.node.get(HISTORY_PREFIX + fieldId, "");
         return stored.isEmpty() ? List.of() : List.of(stored.split(HISTORY_SEPARATOR));
     }
 
@@ -139,24 +139,24 @@ public final class PreferencesStore {
     /// @param fieldId the identifier of the field
     /// @param entry   the entry
     /// @return the updated history, most recent first
-    public List<String> addHistory(String fieldId, String entry) {
+    public List<String> addHistory(final String fieldId, final String entry) {
         if (entry == null || entry.isBlank() || entry.length() > MAX_HISTORY_ENTRY_LENGTH
                 || entry.contains(HISTORY_SEPARATOR)) {
             return loadHistory(fieldId);
         }
-        var history = new ArrayList<String>(loadHistory(fieldId));
+        final var history = new ArrayList<String>(loadHistory(fieldId));
         history.remove(entry);
         history.addFirst(entry);
         while (history.size() > MAX_HISTORY
                 || String.join(HISTORY_SEPARATOR, history).length() > Preferences.MAX_VALUE_LENGTH) {
             history.removeLast();
         }
-        node.put(HISTORY_PREFIX + fieldId, String.join(HISTORY_SEPARATOR, history));
+        this.node.put(HISTORY_PREFIX + fieldId, String.join(HISTORY_SEPARATOR, history));
         flush();
         return List.copyOf(history);
     }
 
-    private static ZoneId parseZone(String id) {
+    private static ZoneId parseZone(final String id) {
         if (id != null) {
             try {
                 return ZoneId.of(id);
@@ -169,8 +169,8 @@ public final class PreferencesStore {
 
     private void flush() {
         try {
-            node.flush();
-        } catch (BackingStoreException e) {
+            this.node.flush();
+        } catch (final BackingStoreException e) {
             System.getLogger(PreferencesStore.class.getName())
                     .log(System.Logger.Level.WARNING, "Could not save preferences", e);
         }

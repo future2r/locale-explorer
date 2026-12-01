@@ -43,17 +43,17 @@ final class CategoryViews {
     /// @param category the category
     /// @param context  the context passed to the controller
     /// @return the view, or empty if the category is not implemented yet
-    static Optional<View> load(Category category, CategoryContext context) {
-        var definition = DEFINITIONS.get(category);
+    static Optional<View> load(final Category category, final CategoryContext context) {
+        final var definition = DEFINITIONS.get(category);
         if (definition == null) {
             return Optional.empty();
         }
-        var loader = new FXMLLoader(CategoryViews.class.getResource(definition.fxml()), context.resources());
+        final var loader = new FXMLLoader(CategoryViews.class.getResource(definition.fxml()), context.resources());
         loader.setControllerFactory(_ -> definition.factory().apply(context));
         try {
-            Node node = loader.load();
+            final Node node = loader.load();
             return Optional.of(new View(node, loader.getController()));
-        } catch (IOException e) {
+        } catch (final IOException e) {
             throw new UncheckedIOException("Could not load " + definition.fxml(), e);
         }
     }

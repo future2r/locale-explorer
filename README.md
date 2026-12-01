@@ -43,33 +43,41 @@ as Markdown or CSV.
 
 ## Requirements
 
-- JDK 27, registered in `~/.m2/toolchains.xml` (version `27`, vendor `openjdk`)
-- Maven itself must also run on JDK 27 (`JAVA_HOME`): the JAR and JavaFX plugins read the
-  Java 27 module descriptor inside Maven's own JVM. The build checks this and stops with a
-  message otherwise.
-- No local Maven installation needed; the Maven Wrapper is included.
+- JDK 27, with `JAVA_HOME` pointing to it: Maven runs on it.
+- An entry for this JDK in `~/.m2/toolchains.xml`: compiling, testing, running and packaging use it.
 
-## Build, test and run
+  ```xml
+  <toolchains>
+      <toolchain>
+          <type>jdk</type>
+          <provides>
+              <version>27</version>
+          </provides>
+          <configuration>
+              <jdkHome>/path/to/jdk-27</jdkHome>
+          </configuration>
+      </toolchain>
+  </toolchains>
+  ```
 
-```shell
-./mvnw verify          # compile and run the tests
-./mvnw javafx:run      # start the application
-```
+Maven itself is provided by the Maven Wrapper.
+
+## Build and run
+
+| Command | Result |
+|---|---|
+| `./mvnw verify` | Compiles (warnings are errors), checks the code style with Checkstyle, runs the tests, checks the Javadoc for completeness |
+| `./mvnw compile exec:exec` | Starts the application |
+| `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Locale Explorer`) and its ZIP |
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 ## Packaging
 
-```shell
-./mvnw -Ppackage clean package
-```
-
-This links a runtime image with `jlink` (`target/locale-explorer`) and turns it into a
-self-contained application in `target/dist` (about 125 MB). Start it with
-`Locale Explorer/Locale Explorer.exe` on Windows, `Locale Explorer.app` on macOS or
-`Locale Explorer/bin/Locale Explorer` on Linux; no Java installation is needed. The folder can
-be copied or zipped as it is. `clean` is optional: the copied JavaFX jars and the old images
-are removed before linking. jlink and jpackage are taken from the JDK 27 toolchain.
+The application folder in `target/dist` (about 125 MB) is self-contained; no Java installation is
+needed. Start it with `Locale Explorer/Locale Explorer.exe` on Windows, `Locale Explorer.app` on
+macOS or `Locale Explorer/bin/Locale Explorer` on Linux. The same folder is zipped to
+`target/locale-explorer-<version>-<platform>.zip`.
 
 The JavaFX platform jars and the icon are chosen by OS profiles: Windows x64, Linux x64 and
 ARM64, macOS x64 and ARM64. On other platforms the package profile stops with a message.
@@ -89,8 +97,7 @@ A Windows installer (`--type msi` or `exe`) additionally requires the
 - Java 27, JavaFX 27, FXML with controllers
 - Current Java language features where they help; Markdown documentation comments (`///`)
 - Java Platform Module System (`module-info.java`)
-- Maven Wrapper; `javafx-maven-plugin` for running; `maven-dependency-plugin` and
-  `exec-maven-plugin` (jlink, jpackage) for packaging; `maven-enforcer-plugin` for the JDK check
+- Maven Wrapper; `exec-maven-plugin` for running, jlink and jpackage; Checkstyle for the code style
 - Locale data: CLDR as bundled with the JDK
 - No runtime dependencies besides JavaFX
 
@@ -100,15 +107,28 @@ A Windows installer (`--type msi` or `exe`) additionally requires the
 - artifactId: `locale-explorer`
 - base package: `name.ulbricht.locale.explorer`
 
-## Application icon
+## Icons
 
-The icon is drawn by `tools/IconGenerator.java`: the window icons
-(`src/main/resources/.../ui/icons/app-*.png`) and the jpackage icons for Windows (`.ico`),
-macOS (`.icns`) and Linux (`.png`) in `src/packaging`. To regenerate them:
+The application icon (a white globe on a blue rounded square with an amber "Aa" badge) is drawn
+with Java2D by `tools/IconGenerator.java`, a single-file program outside the Maven sources (the
+build neither compiles nor checks it). Run it from the project root with JDK 27 to regenerate all
+icons:
 
 ```shell
-java tools/IconGenerator.java src/main/resources/name/ulbricht/locale/explorer/ui/icons src/packaging
+java tools/IconGenerator.java
 ```
 
-The badge uses the font Segoe UI, so regenerate the icons on Windows; elsewhere the generator
-stops instead of silently drawing with another font.
+It overwrites:
+
+- `src/main/resources/name/ulbricht/locale/explorer/icons/app-<size>.png`: the window icons in
+  16, 20, 24, 32, 40, 48, 64, 128 and 256 pixels, set on every window by `AppIcons`;
+- `src/packaging/windows/locale-explorer.ico`: the Windows icon for jpackage (16 to 256 pixels);
+- `src/packaging/linux/locale-explorer.png`: the Linux icon for jpackage (256 pixels);
+- `src/packaging/macos/locale-explorer.icns`: the macOS icon for jpackage (16 to 1024 pixels).
+
+The letters of the badge are drawn as strokes, not with a font, so the generator gives the same
+result on every system. The generated files are committed; never edit them by hand.
+
+## License
+
+[MIT License](LICENSE)

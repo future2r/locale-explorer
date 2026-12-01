@@ -11,6 +11,7 @@ import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -128,7 +129,7 @@ public final class DateTimeCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public DateTimeCategoryController(CategoryContext context) {
+    public DateTimeCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
@@ -136,18 +137,18 @@ public final class DateTimeCategoryController implements CategoryController {
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        var format = resources.getString("datetime.format");
-        styles = new LocaleTable(stylesTable, format, context);
-        skeletons = new LocaleTable(skeletonTable, format, context);
-        patterns = new LocaleTable(patternTable, format, context);
-        parsing = new LocaleTable(parseTable, format, context);
-        legacy = new LocaleTable(legacyTable, format, context);
+        final var format = this.resources.getString("datetime.format");
+        this.styles = new LocaleTable(this.stylesTable, format, this.context);
+        this.skeletons = new LocaleTable(this.skeletonTable, format, this.context);
+        this.patterns = new LocaleTable(this.patternTable, format, this.context);
+        this.parsing = new LocaleTable(this.parseTable, format, this.context);
+        this.legacy = new LocaleTable(this.legacyTable, format, this.context);
 
         initStyles();
         initSkeletons();
@@ -155,26 +156,26 @@ public final class DateTimeCategoryController implements CategoryController {
         initNames();
         initParsing();
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
-        subscriptions.add(state.dateTimeProperty().subscribe((_, _) -> updateRows()));
-        subscriptions.add(state.zoneProperty().subscribe((_, _) -> updateRows()));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe((_, _) -> updateRows()));
+        this.subscriptions.add(this.state.zoneProperty().subscribe((_, _) -> updateRows()));
         updateLocales();
         updateRows();
     }
 
     private ZonedDateTime dateTime() {
-        return state.resolution().resolved();
+        return this.state.resolution().resolved();
     }
 
     private void updateLocales() {
-        var locales = state.columnLocales();
-        for (var table : List.of(styles, skeletons, patterns, parsing, legacy)) {
+        final var locales = this.state.columnLocales();
+        for (final var table : List.of(this.styles, this.skeletons, this.patterns, this.parsing, this.legacy)) {
             table.setLocales(locales);
         }
-        var selected = namesLocaleBox.getValue();
-        namesLocaleBox.getItems().setAll(locales);
-        namesLocaleBox.setValue(selected != null && locales.contains(selected) ? selected : locales.getFirst());
+        final var selected = this.namesLocaleBox.getValue();
+        this.namesLocaleBox.getItems().setAll(locales);
+        this.namesLocaleBox.setValue(selected != null && locales.contains(selected) ? selected : locales.getFirst());
     }
 
     private void updateRows() {
@@ -182,83 +183,84 @@ public final class DateTimeCategoryController implements CategoryController {
         updateSkeletons();
         updatePatterns();
         updateParsing();
-        legacy.setRows(LegacyDateFormats.rows(dateTime()));
+        this.legacy.setRows(LegacyDateFormats.rows(dateTime()));
     }
 
     // --- Format styles -----------------------------------------------------------------------
 
     private void initStyles() {
-        kindBox.getItems().setAll(TemporalKind.values());
-        kindBox.setConverter(readOnly(TemporalKind::typeName));
-        kindBox.setValue(TemporalKind.ZONED_DATE_TIME);
-        kindBox.setOnAction(_ -> updateStyles());
-        matrixCheck.setOnAction(_ -> updateStyles());
-        patternsCheck.setOnAction(_ -> updateStyles());
+        this.kindBox.getItems().setAll(TemporalKind.values());
+        this.kindBox.setConverter(readOnly(TemporalKind::typeName));
+        this.kindBox.setValue(TemporalKind.ZONED_DATE_TIME);
+        this.kindBox.setOnAction(_ -> updateStyles());
+        this.matrixCheck.setOnAction(_ -> updateStyles());
+        this.patternsCheck.setOnAction(_ -> updateStyles());
     }
 
     private void updateStyles() {
-        styles.setRows(DateTimeFormats.styleRows(dateTime(), kindBox.getValue(),
-                matrixCheck.isSelected(), patternsCheck.isSelected()));
+        this.styles.setRows(DateTimeFormats.styleRows(dateTime(), this.kindBox.getValue(),
+                this.matrixCheck.isSelected(), this.patternsCheck.isSelected()));
     }
 
     // --- Skeletons ---------------------------------------------------------------------------
 
     private void initSkeletons() {
-        skeletonBox.getStyleClass().add("mono");
-        skeletonBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        skeletonSuggestions = SuggestionBox.install(skeletonBox, context, "datetime.skeleton",
+        this.skeletonBox.getStyleClass().add("mono");
+        this.skeletonBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.skeletonSuggestions = SuggestionBox.install(this.skeletonBox, this.context, "datetime.skeleton",
                 SKELETON_SUGGESTIONS, value -> {
-                    skeleton = value.strip();
+                    this.skeleton = value.strip();
                     if (updateSkeletons()) {
-                        skeletonSuggestions.remember(skeleton);
+                        this.skeletonSuggestions.remember(this.skeleton);
                     }
                 });
-        skeletonSuggestions.show(skeleton);
+        this.skeletonSuggestions.show(this.skeleton);
     }
 
     private boolean updateSkeletons() {
-        var list = new ArrayList<String>();
+        final var list = new ArrayList<String>();
         var valid = true;
-        if (!skeleton.isEmpty()) {
+        if (!this.skeleton.isEmpty()) {
             try {
-                DateTimeFormatter.ofLocalizedPattern(skeleton);
-                list.add(skeleton);
-                showError(skeletonError, null);
-            } catch (IllegalArgumentException e) {
+                DateTimeFormatter.ofLocalizedPattern(this.skeleton);
+                list.add(this.skeleton);
+                showError(this.skeletonError, null);
+            } catch (final IllegalArgumentException e) {
                 valid = false;
-                showError(skeletonError, Messages.format(resources, "datetime.skeleton.invalid", e.getMessage()));
+                showError(this.skeletonError, Messages.format(this.resources, "datetime.skeleton.invalid",
+                        e.getMessage()));
             }
         }
         PRESET_SKELETONS.stream().filter(preset -> !list.contains(preset)).forEach(list::add);
-        skeletons.setRows(DateTimeFormats.skeletonRows(dateTime(), list));
+        this.skeletons.setRows(DateTimeFormats.skeletonRows(dateTime(), list));
         return valid;
     }
 
     // --- Pattern -----------------------------------------------------------------------------
 
     private void initPatterns() {
-        patternBox.getStyleClass().add("mono");
-        patternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        patternSuggestions = SuggestionBox.install(patternBox, context, "datetime.pattern",
+        this.patternBox.getStyleClass().add("mono");
+        this.patternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.patternSuggestions = SuggestionBox.install(this.patternBox, this.context, "datetime.pattern",
                 PATTERN_SUGGESTIONS, value -> {
-                    pattern = value;
+                    this.pattern = value;
                     if (updatePatterns()) {
-                        patternSuggestions.remember(pattern);
+                        this.patternSuggestions.remember(this.pattern);
                         updateParsers();
                     }
                 });
-        patternSuggestions.show(pattern);
+        this.patternSuggestions.show(this.pattern);
     }
 
     private boolean updatePatterns() {
         try {
-            DateTimeFormatter.ofPattern(pattern);
-            showError(patternError, null);
-            patterns.setRows(DateTimeFormats.patternRows(dateTime(), pattern));
+            DateTimeFormatter.ofPattern(this.pattern);
+            showError(this.patternError, null);
+            this.patterns.setRows(DateTimeFormats.patternRows(dateTime(), this.pattern));
             return true;
-        } catch (IllegalArgumentException e) {
-            showError(patternError, Messages.format(resources, "datetime.pattern.invalid", e.getMessage()));
-            patterns.setRows(DateTimeFormats.patternRows(dateTime(), null));
+        } catch (final IllegalArgumentException e) {
+            showError(this.patternError, Messages.format(this.resources, "datetime.pattern.invalid", e.getMessage()));
+            this.patterns.setRows(DateTimeFormats.patternRows(dateTime(), null));
             return false;
         }
     }
@@ -266,10 +268,10 @@ public final class DateTimeCategoryController implements CategoryController {
     // --- Names -------------------------------------------------------------------------------
 
     private void initNames() {
-        namesLocaleBox.setConverter(readOnly(Locale::toLanguageTag));
-        namesLocaleBox.setOnAction(_ -> namesTable.refresh());
-        namesKindBox.getItems().setAll(DateTimeNames.Kind.values());
-        namesKindBox.setConverter(readOnly(kind -> resources.getString(switch (kind) {
+        this.namesLocaleBox.setConverter(readOnly(Locale::toLanguageTag));
+        this.namesLocaleBox.setOnAction(_ -> this.namesTable.refresh());
+        this.namesKindBox.getItems().setAll(DateTimeNames.Kind.values());
+        this.namesKindBox.setConverter(readOnly(kind -> this.resources.getString(switch (kind) {
             case MONTHS -> "datetime.names.months";
             case DAYS_OF_WEEK -> "datetime.names.daysOfWeek";
             case ERAS -> "datetime.names.eras";
@@ -277,48 +279,50 @@ public final class DateTimeCategoryController implements CategoryController {
             case QUARTERS -> "datetime.names.quarters";
         })));
         // a value listener, not onAction: the action event needs the skin, which does not exist yet
-        namesKindBox.valueProperty().subscribe(kind -> {
+        this.namesKindBox.valueProperty().subscribe(kind -> {
             if (kind != null) {
-                namesTable.getItems().setAll(kind.samples());
+                this.namesTable.getItems().setAll(kind.samples());
             }
         });
 
-        var numberColumn = new TableColumn<TemporalAccessor, String>(resources.getString("datetime.names.number"));
+        final var numberColumn = new TableColumn<TemporalAccessor, String>(
+                this.resources.getString("datetime.names.number"));
         numberColumn.setSortable(false);
         numberColumn.setPrefWidth(60);
         numberColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                String.valueOf(namesKindBox.getValue().number(features.getValue()))));
-        var columns = new ArrayList<TableColumn<TemporalAccessor, ?>>();
+                String.valueOf(this.namesKindBox.getValue().number(features.getValue()))));
+        final var columns = new ArrayList<TableColumn<TemporalAccessor, ?>>();
         columns.add(numberColumn);
-        for (var style : DateTimeNames.STYLES) {
+        for (final var style : DateTimeNames.STYLES) {
             columns.add(nameColumn(style));
         }
-        namesTable.getColumns().setAll(columns);
-        namesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        namesTable.getSelectionModel().setCellSelectionEnabled(true);
-        namesTable.getFocusModel().focusedCellProperty().subscribe(position -> {
-            if (namesTable.isFocused() && position != null && position.getTableColumn() != null
+        this.namesTable.getColumns().setAll(columns);
+        this.namesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        this.namesTable.getSelectionModel().setCellSelectionEnabled(true);
+        this.namesTable.getFocusModel().focusedCellProperty().subscribe(position -> {
+            if (this.namesTable.isFocused() && position != null && position.getTableColumn() != null
                     && position.getTableColumn().getUserData() instanceof TextStyle style
-                    && position.getRow() >= 0 && position.getRow() < namesTable.getItems().size()) {
-                var sample = namesTable.getItems().get(position.getRow());
-                context.codeSink().accept(namesKindBox.getValue().code(sample, style, namesLocaleBox.getValue()));
+                    && position.getRow() >= 0 && position.getRow() < this.namesTable.getItems().size()) {
+                final var sample = this.namesTable.getItems().get(position.getRow());
+                this.context.codeSink().accept(this.namesKindBox.getValue().code(sample, style,
+                        this.namesLocaleBox.getValue()));
             }
         });
 
-        namesKindBox.setValue(DateTimeNames.Kind.MONTHS);
+        this.namesKindBox.setValue(DateTimeNames.Kind.MONTHS);
     }
 
-    private TableColumn<TemporalAccessor, String> nameColumn(TextStyle style) {
-        var column = new TableColumn<TemporalAccessor, String>(style.name());
+    private TableColumn<TemporalAccessor, String> nameColumn(final TextStyle style) {
+        final var column = new TableColumn<TemporalAccessor, String>(style.name());
         column.setUserData(style);
         column.setSortable(false);
         column.setPrefWidth(130);
         column.setCellValueFactory(features -> new ReadOnlyStringWrapper(name(features.getValue(), style)));
         column.setCellFactory(_ -> new TableCell<>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(final String item, final boolean empty) {
                 super.updateItem(item, empty);
-                var locale = namesLocaleBox.getValue();
+                final var locale = DateTimeCategoryController.this.namesLocaleBox.getValue();
                 setText(empty ? null : item);
                 Controls.applyScriptFont(this, empty ? null : item);
                 setNodeOrientation(locale != null && TextDirection.isRightToLeft(locale)
@@ -333,14 +337,14 @@ public final class DateTimeCategoryController implements CategoryController {
         return column;
     }
 
-    private String name(TemporalAccessor sample, TextStyle style) {
-        var locale = namesLocaleBox.getValue();
+    private String name(final TemporalAccessor sample, final TextStyle style) {
+        final var locale = this.namesLocaleBox.getValue();
         if (locale == null) {
             return "";
         }
         try {
-            return namesKindBox.getValue().name(sample, style, locale);
-        } catch (RuntimeException e) {
+            return this.namesKindBox.getValue().name(sample, style, locale);
+        } catch (final RuntimeException e) {
             return "⚠ " + e.getMessage();
         }
     }
@@ -348,39 +352,40 @@ public final class DateTimeCategoryController implements CategoryController {
     // --- Parsing -----------------------------------------------------------------------------
 
     private void initParsing() {
-        parseInputBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        parseSuggestions = SuggestionBox.install(parseInputBox, context, "datetime.parse",
+        this.parseInputBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.parseSuggestions = SuggestionBox.install(this.parseInputBox, this.context, "datetime.parse",
                 PARSE_SUGGESTIONS, value -> {
                     updateParsing();
-                    parseSuggestions.remember(value);
+                    this.parseSuggestions.remember(value);
                 });
-        parseSuggestions.show("24.11.26");
+        this.parseSuggestions.show("24.11.26");
 
-        parserBox.setConverter(readOnly(parser -> parser.literal()
+        this.parserBox.setConverter(readOnly(parser -> parser.literal()
                 ? parser.labelKey()
-                : Messages.format(resources, parser.labelKey(), parser.labelArgs().toArray())));
-        parserBox.setOnAction(_ -> updateParsing());
+                : Messages.format(this.resources, parser.labelKey(), parser.labelArgs().toArray())));
+        this.parserBox.setOnAction(_ -> updateParsing());
         updateParsers();
 
-        resolverBox.getItems().setAll(ResolverStyle.values());
-        resolverBox.setValue(ResolverStyle.SMART);
-        resolverBox.setOnAction(_ -> updateParsing());
+        this.resolverBox.getItems().setAll(ResolverStyle.values());
+        this.resolverBox.setValue(ResolverStyle.SMART);
+        this.resolverBox.setOnAction(_ -> updateParsing());
     }
 
     private void updateParsers() {
-        var selectedIndex = Math.max(0, parserBox.getSelectionModel().getSelectedIndex());
-        var parsers = new ArrayList<>(DateTimeParsing.Parser.standard());
-        parsers.add(DateTimeParsing.Parser.ofPattern(pattern));
-        parserBox.getItems().setAll(parsers);
-        parserBox.getSelectionModel().select(Math.min(selectedIndex, parsers.size() - 1));
+        final var selectedIndex = this.parserBox.getSelectionModel().getSelectedIndex();
+        final var parsers = new ArrayList<>(DateTimeParsing.Parser.standard());
+        parsers.add(DateTimeParsing.Parser.ofPattern(this.pattern));
+        this.parserBox.getItems().setAll(parsers);
+        this.parserBox.getSelectionModel().select(Math.clamp(selectedIndex, 0, parsers.size() - 1));
     }
 
     private void updateParsing() {
-        if (parserBox.getValue() == null || resolverBox.getValue() == null) {
+        if (this.parserBox.getValue() == null || this.resolverBox.getValue() == null) {
             return;
         }
-        var text = parseInputBox.getValue() == null ? "" : parseInputBox.getValue();
-        parsing.setRows(DateTimeParsing.rows(text, parserBox.getValue(), resolverBox.getValue(), dateTime()));
+        final var text = Objects.requireNonNullElse(this.parseInputBox.getValue(), "");
+        this.parsing.setRows(DateTimeParsing.rows(text, this.parserBox.getValue(), this.resolverBox.getValue(),
+                dateTime()));
     }
 
     // --- Helpers -----------------------------------------------------------------------------

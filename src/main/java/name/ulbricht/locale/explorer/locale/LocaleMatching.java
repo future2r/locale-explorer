@@ -29,10 +29,11 @@ public final class LocaleMatching {
     /// @return the result
     /// @throws IllegalArgumentException if the priority list is malformed or the mode does not
     ///                                  accept it
-    public static Result match(String priorityList, Collection<Locale> candidates, FilteringMode mode) {
-        var ranges = LanguageRange.parse(priorityList);
-        var lookup = Optional.ofNullable(Locale.lookup(ranges, candidates));
-        var filtered = Locale.filter(ranges, candidates, mode);
+    public static Result match(final String priorityList, final Collection<Locale> candidates,
+                               final FilteringMode mode) {
+        final var ranges = LanguageRange.parse(priorityList);
+        final var lookup = Optional.ofNullable(Locale.lookup(ranges, candidates));
+        final var filtered = Locale.filter(ranges, candidates, mode);
         return new Result(ranges, lookup, filtered);
     }
 }

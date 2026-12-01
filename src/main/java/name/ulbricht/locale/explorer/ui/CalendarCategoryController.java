@@ -67,7 +67,7 @@ public final class CalendarCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public CalendarCategoryController(CategoryContext context) {
+    public CalendarCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
@@ -75,29 +75,30 @@ public final class CalendarCategoryController implements CategoryController {
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        rules = new LocaleTable(rulesTable, resources.getString("common.property"), context);
-        chronologies = new LocaleTable(chronoTable, resources.getString("calendar.chronology"), context);
-        turnOfYear = new LocaleTable(turnTable, resources.getString("calendar.turn.date"), context);
+        this.rules = new LocaleTable(this.rulesTable, this.resources.getString("common.property"), this.context);
+        this.chronologies = new LocaleTable(this.chronoTable, this.resources.getString("calendar.chronology"),
+                this.context);
+        this.turnOfYear = new LocaleTable(this.turnTable, this.resources.getString("calendar.turn.date"), this.context);
 
         // The buttons swap places in a right-to-left layout, so the arrows must swap too.
-        var rightToLeft = state.getUiLanguage().isRightToLeft();
-        initArrow(previousMonthButton, rightToLeft ? "▶" : "◀", "calendar.sheet.previous");
-        initArrow(nextMonthButton, rightToLeft ? "◀" : "▶", "calendar.sheet.next");
-        month = YearMonth.from(date());
-        weekNumbersCheck.setOnAction(_ -> updateSheets());
+        final var rightToLeft = this.state.getUiLanguage().isRightToLeft();
+        initArrow(this.previousMonthButton, rightToLeft ? "▶" : "◀", "calendar.sheet.previous");
+        initArrow(this.nextMonthButton, rightToLeft ? "◀" : "▶", "calendar.sheet.next");
+        this.month = YearMonth.from(date());
+        this.weekNumbersCheck.setOnAction(_ -> updateSheets());
 
-        Controls.integerSpinner(yearSpinner, 1900, 2200, Math.clamp(date().getYear(), 1900, 2200));
-        yearSpinner.valueProperty().subscribe((_, _) -> updateTurnOfYear());
+        Controls.integerSpinner(this.yearSpinner, 1900, 2200, Math.clamp(date().getYear(), 1900, 2200));
+        this.yearSpinner.valueProperty().subscribe((_, _) -> updateTurnOfYear());
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
-        subscriptions.add(state.dateTimeProperty().subscribe((oldValue, newValue) -> {
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe((oldValue, newValue) -> {
             if (!oldValue.toLocalDate().equals(newValue.toLocalDate())) {
                 updateRows();
             }
@@ -108,7 +109,7 @@ public final class CalendarCategoryController implements CategoryController {
     }
 
     private LocalDate date() {
-        return state.getDateTime().toLocalDate();
+        return this.state.getDateTime().toLocalDate();
     }
 
     private void updateLocales() {
@@ -117,28 +118,28 @@ public final class CalendarCategoryController implements CategoryController {
     }
 
     private void setColumnLocales() {
-        var locales = state.columnLocales();
-        rules.setLocales(locales);
-        chronologies.setLocales(locales);
-        turnOfYear.setLocales(locales);
+        final var locales = this.state.columnLocales();
+        this.rules.setLocales(locales);
+        this.chronologies.setLocales(locales);
+        this.turnOfYear.setLocales(locales);
     }
 
     private void updateRows() {
-        rules.setRows(WeekRules.rows(date()));
-        chronologies.setRows(Chronologies.rows(date()));
+        this.rules.setRows(WeekRules.rows(date()));
+        this.chronologies.setRows(Chronologies.rows(date()));
         updateTurnOfYear();
         updateSheets();
     }
 
     private void updateTurnOfYear() {
-        var year = yearSpinner.getValue() == null ? date().getYear() : yearSpinner.getValue();
-        turnOfYear.setRows(WeekRules.turnOfYearRows(year, state.getUiLanguage().locale()));
+        final var year = this.yearSpinner.getValue() == null ? date().getYear() : this.yearSpinner.getValue();
+        this.turnOfYear.setRows(WeekRules.turnOfYearRows(year, this.state.getUiLanguage().locale()));
     }
 
     // --- Month sheets ------------------------------------------------------------------------
 
-    private void initArrow(Button button, String arrow, String key) {
-        var text = resources.getString(key);
+    private void initArrow(final Button button, final String arrow, final String key) {
+        final var text = this.resources.getString(key);
         button.setText(arrow);
         button.setTooltip(new Tooltip(text));
         button.setAccessibleText(text);
@@ -146,37 +147,37 @@ public final class CalendarCategoryController implements CategoryController {
 
     @FXML
     private void onPreviousMonth() {
-        month = month.minusMonths(1);
+        this.month = this.month.minusMonths(1);
         updateSheets();
     }
 
     @FXML
     private void onNextMonth() {
-        month = month.plusMonths(1);
+        this.month = this.month.plusMonths(1);
         updateSheets();
     }
 
     @FXML
     private void onToolbarMonth() {
-        month = YearMonth.from(date());
+        this.month = YearMonth.from(date());
         updateSheets();
     }
 
     private void updateSheets() {
-        if (month == null) {
+        if (this.month == null) {
             return;
         }
-        monthLabel.setText(DateTimeFormatter.ofPattern("LLLL y").localizedBy(state.getUiLanguage().locale())
-                .format(month.atDay(1)));
-        sheets.getChildren().setAll(state.columnLocales().stream().map(this::sheet).toList());
+        this.monthLabel.setText(DateTimeFormatter.ofPattern("LLLL y").localizedBy(this.state.getUiLanguage().locale())
+                .format(this.month.atDay(1)));
+        this.sheets.getChildren().setAll(this.state.columnLocales().stream().map(this::sheet).toList());
     }
 
-    private Node sheet(Locale locale) {
-        var sheet = MonthSheet.of(month, locale);
-        var showWeeks = weekNumbersCheck.isSelected();
-        var offset = showWeeks ? 1 : 0;
+    private Node sheet(final Locale locale) {
+        final var sheet = MonthSheet.of(this.month, locale);
+        final var showWeeks = this.weekNumbersCheck.isSelected();
+        final var offset = showWeeks ? 1 : 0;
 
-        var grid = new GridPane();
+        final var grid = new GridPane();
         grid.getStyleClass().add("month-grid");
         if (showWeeks) {
             grid.add(cell("#", "week-number"), 0, 0);
@@ -184,45 +185,46 @@ public final class CalendarCategoryController implements CategoryController {
         for (var i = 0; i < sheet.weekdays().size(); i++) {
             grid.add(cell(sheet.weekdays().get(i), "weekday"), i + offset, 0);
         }
-        var today = date();
+        final var today = date();
         for (var row = 0; row < sheet.weeks().size(); row++) {
-            var week = sheet.weeks().get(row);
+            final var week = sheet.weeks().get(row);
             if (showWeeks) {
                 grid.add(cell(week.number(), "week-number"), 0, row + 1);
             }
             for (var column = 0; column < week.days().size(); column++) {
-                var day = week.days().get(column);
-                var styleClass = day.date().equals(today) ? "selected-day" : day.inMonth() ? "day" : "other-month";
+                final var day = week.days().get(column);
+                final var styleClass = day.date().equals(today) ? "selected-day"
+                        : day.inMonth() ? "day" : "other-month";
                 grid.add(cell(day.text(), styleClass), column + offset, row + 1);
             }
         }
 
-        var title = new Label(sheet.title());
+        final var title = new Label(sheet.title());
         Controls.applyScriptFont(title, sheet.title());
         title.getStyleClass().add("result-value");
-        var tag = new Label(locale.toLanguageTag());
+        final var tag = new Label(locale.toLanguageTag());
         tag.getStyleClass().add("field-label");
         tag.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        var spacer = new Region();
+        final var spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        var header = new HBox(title, spacer, tag);
+        final var header = new HBox(title, spacer, tag);
         header.getStyleClass().add("info-row");
 
-        var box = new VBox(header, grid);
+        final var box = new VBox(header, grid);
         box.getStyleClass().add("month-sheet");
         box.setNodeOrientation(TextDirection.isRightToLeft(locale)
                 ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
-        box.setOnMouseClicked(_ -> context.codeSink().accept(JavaCode.withLocale(locale,
+        box.setOnMouseClicked(_ -> this.context.codeSink().accept(JavaCode.withLocale(locale,
                 "var fields = WeekFields.of(locale);",
-                "var first = YearMonth.parse(" + JavaCode.string(month.toString()) + ").atDay(1)",
+                "var first = YearMonth.parse(" + JavaCode.string(this.month.toString()) + ").atDay(1)",
                 "        .with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));",
                 "DateTimeFormatter.ofPattern(\"d\").localizedBy(locale).format(first);",
                 "first.get(fields.weekOfWeekBasedYear());")));
         return box;
     }
 
-    private static Label cell(String text, String styleClass) {
-        var label = new Label(text);
+    private static Label cell(final String text, final String styleClass) {
+        final var label = new Label(text);
         Controls.applyScriptFont(label, text);
         label.getStyleClass().addAll("month-cell", styleClass);
         label.setMaxWidth(Double.MAX_VALUE);

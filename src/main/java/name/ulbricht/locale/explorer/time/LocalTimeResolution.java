@@ -26,9 +26,9 @@ public record LocalTimeResolution(Kind kind, ZonedDateTime resolved) {
     /// @param dateTime the local date-time
     /// @param zone     the zone
     /// @return the classification and the resolved date-time
-    public static LocalTimeResolution of(LocalDateTime dateTime, ZoneId zone) {
-        var validOffsets = zone.getRules().getValidOffsets(dateTime);
-        var kind = switch (validOffsets.size()) {
+    public static LocalTimeResolution of(final LocalDateTime dateTime, final ZoneId zone) {
+        final var validOffsets = zone.getRules().getValidOffsets(dateTime);
+        final var kind = switch (validOffsets.size()) {
             case 0 -> Kind.GAP;
             case 1 -> Kind.NORMAL;
             default -> Kind.OVERLAP;
@@ -40,6 +40,6 @@ public record LocalTimeResolution(Kind kind, ZonedDateTime resolved) {
     ///
     /// @return the offset
     public ZoneOffset offset() {
-        return resolved.getOffset();
+        return this.resolved.getOffset();
     }
 }

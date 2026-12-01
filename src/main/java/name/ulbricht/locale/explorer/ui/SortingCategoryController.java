@@ -5,6 +5,7 @@ import static name.ulbricht.locale.explorer.ui.Controls.readOnly;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.stream.Stream;
 
@@ -24,8 +25,10 @@ import name.ulbricht.locale.explorer.text.LocaleProperty;
 public final class SortingCategoryController implements CategoryController {
 
     private static final String DEFAULT_WORDS =
-            "Zebra | Äpfel | apfel | Apfel | Ahorn | Österreich | Ozean | résumé | resume | Resume | Ñandu | Nadel | chata | cena | ıssız | Istanbul";
-    private static final String DEFAULT_BOUNDARY_TEXT = "Dr. Müller kam um 9.30 Uhr. Er brachte éin Bild 👨‍👩‍👧 mit 🇩🇪-Fahne! Schön?";
+            "Zebra | Äpfel | apfel | Apfel | Ahorn | Österreich | Ozean | résumé | resume | Resume | Ñandu | "
+                    + "Nadel | chata | cena | ıssız | Istanbul";
+    private static final String DEFAULT_BOUNDARY_TEXT =
+            "Dr. Müller kam um 9.30 Uhr. Er brachte éin Bild 👨‍👩‍👧 mit 🇩🇪-Fahne! Schön?";
     private static final String DEFAULT_NORMALIZATION_TEXT = "é · é · ﬁ · Å · Å · ① · ｶ · ㎏";
 
     private static final List<Locale> BOUNDARY_LOCALES = Stream.of("de-DE", "en-US", "th-TH", "ja-JP")
@@ -103,7 +106,7 @@ public final class SortingCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public SortingCategoryController(CategoryContext context) {
+    public SortingCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
@@ -111,120 +114,130 @@ public final class SortingCategoryController implements CategoryController {
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        sorted = new LocaleTable(sortTable, resources.getString("sort.codePointOrder"), context);
-        compared = new LocaleTable(compareTable, resources.getString("sort.strength"), context);
-        plain = new FactTable(plainTable, resources.getString("common.method"), resources.getString("common.value"), context);
-        boundaries = new LocaleTable(boundaryTable, resources.getString("sort.boundary"), context);
-        normalization = new FactTable(normalizationTable, resources.getString("sort.form"),
-                resources.getString("common.value"), context);
+        this.sorted = new LocaleTable(this.sortTable, this.resources.getString("sort.codePointOrder"), this.context);
+        this.compared = new LocaleTable(this.compareTable, this.resources.getString("sort.strength"), this.context);
+        this.plain = new FactTable(this.plainTable, this.resources.getString("common.method"),
+                this.resources.getString("common.value"), this.context);
+        this.boundaries = new LocaleTable(this.boundaryTable, this.resources.getString("sort.boundary"), this.context);
+        this.normalization = new FactTable(this.normalizationTable, this.resources.getString("sort.form"),
+                this.resources.getString("common.value"), this.context);
 
         initSorting();
         initComparing();
         initBoundaries();
         initNormalization();
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
         updateLocales();
     }
 
     private void updateLocales() {
-        compared.setLocales(state.columnLocales());
-        boundaries.setLocales(boundaryLocalesBox.getValue() == LocaleChoice.COLUMNS ? state.columnLocales() : BOUNDARY_LOCALES);
+        this.compared.setLocales(this.state.columnLocales());
+        this.boundaries.setLocales(this.boundaryLocalesBox.getValue() == LocaleChoice.COLUMNS
+                ? this.state.columnLocales()
+                : BOUNDARY_LOCALES);
         updateSorting();
     }
 
-    private static String text(ComboBox<String> box) {
-        return box.getValue() == null ? "" : box.getValue();
+    private static String text(final ComboBox<String> box) {
+        return Objects.requireNonNullElse(box.getValue(), "");
     }
 
     // --- Sorting -----------------------------------------------------------------------------
 
     private void initSorting() {
-        strengthBox.getItems().setAll(TextCollation.STRENGTHS);
-        strengthBox.setConverter(readOnly(TextCollation.Strength::name));
-        strengthBox.setValue(TextCollation.STRENGTHS.get(2));
-        strengthBox.setOnAction(_ -> updateSorting());
-        decompositionBox.getItems().setAll(TextCollation.DECOMPOSITIONS);
-        decompositionBox.setConverter(readOnly(TextCollation.Decomposition::name));
-        decompositionBox.setValue(TextCollation.DECOMPOSITIONS.get(1));
-        decompositionBox.setOnAction(_ -> {
+        this.strengthBox.getItems().setAll(TextCollation.STRENGTHS);
+        this.strengthBox.setConverter(readOnly(TextCollation.Strength::name));
+        this.strengthBox.setValue(TextCollation.STRENGTHS.get(2));
+        this.strengthBox.setOnAction(_ -> updateSorting());
+        this.decompositionBox.getItems().setAll(TextCollation.DECOMPOSITIONS);
+        this.decompositionBox.setConverter(readOnly(TextCollation.Decomposition::name));
+        this.decompositionBox.setValue(TextCollation.DECOMPOSITIONS.get(1));
+        this.decompositionBox.setOnAction(_ -> {
             updateSorting();
             updateComparing();
         });
-        sortLocalesBox.getItems().setAll(LocaleChoice.values());
-        sortLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
-                ? TextCollation.SORT_LOCALES.stream().map(Locale::toLanguageTag).reduce((a, b) -> a + ", " + b).orElse("")
-                : resources.getString("common.locales.columns")));
-        sortLocalesBox.setValue(LocaleChoice.FIXED);
-        sortLocalesBox.setOnAction(_ -> updateSorting());
+        this.sortLocalesBox.getItems().setAll(LocaleChoice.values());
+        this.sortLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
+                ? TextCollation.SORT_LOCALES.stream().map(Locale::toLanguageTag)
+                        .reduce((a, b) -> a + ", " + b).orElse("")
+                : this.resources.getString("common.locales.columns")));
+        this.sortLocalesBox.setValue(LocaleChoice.FIXED);
+        this.sortLocalesBox.setOnAction(_ -> updateSorting());
 
-        wordSuggestions = SuggestionBox.install(wordsBox, context, "sort.words", WORD_SUGGESTIONS, value -> {
-            updateSorting();
-            wordSuggestions.remember(value);
-        });
+        this.wordSuggestions = SuggestionBox.install(this.wordsBox, this.context, "sort.words",
+                WORD_SUGGESTIONS, value -> {
+                    updateSorting();
+                    this.wordSuggestions.remember(value);
+                });
         // updateLocales() at the end of initialize() evaluates the words
-        wordSuggestions.show(DEFAULT_WORDS);
+        this.wordSuggestions.show(DEFAULT_WORDS);
     }
 
     private void updateSorting() {
-        if (sortLocalesBox.getValue() == null || strengthBox.getValue() == null || decompositionBox.getValue() == null) {
+        if (this.sortLocalesBox.getValue() == null || this.strengthBox.getValue() == null
+                || this.decompositionBox.getValue() == null) {
             return;
         }
-        var locales = sortLocalesBox.getValue() == LocaleChoice.COLUMNS ? state.columnLocales() : TextCollation.SORT_LOCALES;
-        sorted.setLocales(locales);
-        sorted.setRows(TextCollation.sortRows(TextFormats.items(text(wordsBox)), strengthBox.getValue(),
-                decompositionBox.getValue(), locales.getFirst()));
+        final var locales = this.sortLocalesBox.getValue() == LocaleChoice.COLUMNS
+                ? this.state.columnLocales()
+                : TextCollation.SORT_LOCALES;
+        this.sorted.setLocales(locales);
+        this.sorted.setRows(TextCollation.sortRows(TextFormats.items(text(this.wordsBox)), this.strengthBox.getValue(),
+                this.decompositionBox.getValue(), locales.getFirst()));
     }
 
     // --- Comparing ---------------------------------------------------------------------------
 
     private void initComparing() {
-        for (var field : List.of(firstField, secondField)) {
+        for (final var field : List.of(this.firstField, this.secondField)) {
             field.textProperty().subscribe((_, _) -> updateComparing());
         }
         updateComparing();
     }
 
     private void updateComparing() {
-        if (decompositionBox.getValue() == null) {
+        if (this.decompositionBox.getValue() == null) {
             return;
         }
-        compared.setRows(TextCollation.compareRows(firstField.getText(), secondField.getText(), decompositionBox.getValue()));
-        plain.setFacts(TextCollation.plainComparisons(firstField.getText(), secondField.getText()));
+        this.compared.setRows(TextCollation.compareRows(this.firstField.getText(), this.secondField.getText(),
+                this.decompositionBox.getValue()));
+        this.plain.setFacts(TextCollation.plainComparisons(this.firstField.getText(), this.secondField.getText()));
     }
 
     // --- Boundaries --------------------------------------------------------------------------
 
     private void initBoundaries() {
-        boundaryLocalesBox.getItems().setAll(LocaleChoice.values());
-        boundaryLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
+        this.boundaryLocalesBox.getItems().setAll(LocaleChoice.values());
+        this.boundaryLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
                 ? BOUNDARY_LOCALES.stream().map(Locale::toLanguageTag).reduce((a, b) -> a + ", " + b).orElse("")
-                : resources.getString("common.locales.columns")));
-        boundaryLocalesBox.setValue(LocaleChoice.FIXED);
-        boundaryLocalesBox.setOnAction(_ -> updateLocales());
+                : this.resources.getString("common.locales.columns")));
+        this.boundaryLocalesBox.setValue(LocaleChoice.FIXED);
+        this.boundaryLocalesBox.setOnAction(_ -> updateLocales());
 
-        boundarySuggestions = SuggestionBox.install(boundaryTextBox, context, "sort.boundaryText", BOUNDARY_SUGGESTIONS, value -> {
-            boundaries.setRows(TextCollation.boundaryRows(value));
-            boundarySuggestions.remember(value);
-        });
-        boundarySuggestions.setValue(DEFAULT_BOUNDARY_TEXT);
+        this.boundarySuggestions = SuggestionBox.install(this.boundaryTextBox, this.context, "sort.boundaryText",
+                BOUNDARY_SUGGESTIONS, value -> {
+                    this.boundaries.setRows(TextCollation.boundaryRows(value));
+                    this.boundarySuggestions.remember(value);
+                });
+        this.boundarySuggestions.setValue(DEFAULT_BOUNDARY_TEXT);
     }
 
     // --- Normalization -----------------------------------------------------------------------
 
     private void initNormalization() {
-        normalizationSuggestions = SuggestionBox.install(normalizationBox, context, "sort.normalization",
+        this.normalizationSuggestions = SuggestionBox.install(this.normalizationBox, this.context, "sort.normalization",
                 NORMALIZATION_SUGGESTIONS, value -> {
-                    normalization.setFacts(TextCollation.normalizationFacts(value));
-                    normalizationSuggestions.remember(value);
+                    this.normalization.setFacts(TextCollation.normalizationFacts(value));
+                    this.normalizationSuggestions.remember(value);
                 });
-        normalizationSuggestions.setValue(DEFAULT_NORMALIZATION_TEXT);
+        this.normalizationSuggestions.setValue(DEFAULT_NORMALIZATION_TEXT);
     }
 }

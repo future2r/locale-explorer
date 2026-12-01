@@ -22,7 +22,7 @@ public final class ThemeManager {
     ///
     /// @param scene the scene to style
     /// @param state the application state
-    public ThemeManager(Scene scene, AppState state) {
+    public ThemeManager(final Scene scene, final AppState state) {
         this.scene = scene;
         this.state = state;
         // invalidation subscriptions: they do not run at once, the owner calls apply() once
@@ -33,23 +33,23 @@ public final class ThemeManager {
 
     /// Applies theme and font size to the current scene root.
     public void apply() {
-        var dark = switch (state.getTheme()) {
+        final var dark = switch (this.state.getTheme()) {
             case LIGHT -> false;
             case DARK -> true;
             case SYSTEM -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK;
         };
         if (dark) {
-            scene.getStylesheets().setAll(BASE_CSS, DARK_CSS);
+            this.scene.getStylesheets().setAll(BASE_CSS, DARK_CSS);
         } else {
-            scene.getStylesheets().setAll(BASE_CSS);
+            this.scene.getStylesheets().setAll(BASE_CSS);
         }
-        if (scene.getRoot() != null) {
-            scene.getRoot().setStyle("-fx-font-size: %dpx;".formatted(state.getFontSize()));
+        if (this.scene.getRoot() != null) {
+            this.scene.getRoot().setStyle("-fx-font-size: %dpx;".formatted(this.state.getFontSize()));
         }
     }
 
-    private static String stylesheet(String name) {
-        var url = ThemeManager.class.getResource(name);
+    private static String stylesheet(final String name) {
+        final var url = ThemeManager.class.getResource(name);
         if (url == null) {
             throw new IllegalStateException("Missing stylesheet " + name);
         }

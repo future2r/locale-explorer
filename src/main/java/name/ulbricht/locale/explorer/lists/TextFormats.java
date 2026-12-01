@@ -37,7 +37,7 @@ public final class TextFormats {
     ///
     /// @param text items separated by `|`
     /// @return the trimmed, non-empty items
-    public static List<String> items(String text) {
+    public static List<String> items(final String text) {
         return Arrays.stream(text.split("\\|")).map(String::strip).filter(item -> !item.isEmpty()).toList();
     }
 
@@ -49,14 +49,14 @@ public final class TextFormats {
     ///
     /// @param items the items
     /// @return the rows; empty if there are no items, which [ListFormat#format(List)] rejects
-    public static List<LocaleProperty> listRows(List<String> items) {
+    public static List<LocaleProperty> listRows(final List<String> items) {
         if (items.isEmpty()) {
             return List.of();
         }
-        var rows = new ArrayList<LocaleProperty>();
-        var itemsCode = items.stream().map(JavaCode::string).collect(Collectors.joining(", ", "List.of(", ")"));
-        for (var type : ListFormat.Type.values()) {
-            for (var style : ListFormat.Style.values()) {
+        final var rows = new ArrayList<LocaleProperty>();
+        final var itemsCode = items.stream().map(JavaCode::string).collect(Collectors.joining(", ", "List.of(", ")"));
+        for (final var type : ListFormat.Type.values()) {
+            for (final var style : ListFormat.Style.values()) {
                 rows.add(LocaleProperty.of("list.row", List.of(type.name(), style.name()),
                                 locale -> ListFormat.getInstance(locale, type, style).format(items),
                                 locale -> JavaCode.withLocale(locale,
@@ -70,7 +70,7 @@ public final class TextFormats {
         return rows;
     }
 
-    private static boolean roundTrips(ListFormat format, List<String> items) {
+    private static boolean roundTrips(final ListFormat format, final List<String> items) {
         try {
             return format.parse(format.format(items)).equals(items);
         } catch (java.text.ParseException | RuntimeException _) {
@@ -88,12 +88,13 @@ public final class TextFormats {
     /// @param count    argument 2
     /// @return the rows
     /// @throws IllegalArgumentException if the pattern is invalid
-    public static List<LocaleProperty> messageRows(String pattern, String name, ZonedDateTime dateTime, long count) {
+    public static List<LocaleProperty> messageRows(final String pattern, final String name,
+                                                   final ZonedDateTime dateTime, final long count) {
         new MessageFormat(pattern);
-        var date = Date.from(dateTime.toInstant());
-        Object[] arguments = {name, date, count};
-        var code = "new MessageFormat(" + JavaCode.string(pattern) + ", locale)";
-        var argumentsCode = "new Object[] {" + JavaCode.string(name) + ", Date.from(Instant.parse("
+        final var date = Date.from(dateTime.toInstant());
+        final Object[] arguments = {name, date, count};
+        final var code = "new MessageFormat(" + JavaCode.string(pattern) + ", locale)";
+        final var argumentsCode = "new Object[] {" + JavaCode.string(name) + ", Date.from(Instant.parse("
                 + JavaCode.string(dateTime.toInstant().toString()) + ")), " + count + "L}";
         return List.of(
                 LocaleProperty.of("message.result",
@@ -118,28 +119,28 @@ public final class TextFormats {
     ///
     /// @param words the words
     /// @return the rows
-    public static List<LocaleProperty> caseRows(List<String> words) {
-        var rows = new ArrayList<LocaleProperty>();
-        for (var word : words) {
+    public static List<LocaleProperty> caseRows(final List<String> words) {
+        final var rows = new ArrayList<LocaleProperty>();
+        for (final var word : words) {
             rows.add(caseRow(word, true));
             rows.add(caseRow(word, false));
         }
         return rows;
     }
 
-    private static LocaleProperty caseRow(String word, boolean upper) {
-        var method = upper ? "toUpperCase" : "toLowerCase";
+    private static LocaleProperty caseRow(final String word, final boolean upper) {
+        final var method = upper ? "toUpperCase" : "toLowerCase";
         return LocaleProperty.literal(word + "  ·  " + method,
                         locale -> withLength(word, map(word, upper, locale)),
                         locale -> JavaCode.withLocale(locale, JavaCode.string(word) + "." + method + "(locale);"))
                 .withHighlight(locale -> !map(word, upper, locale).equals(map(word, upper, Locale.ROOT)));
     }
 
-    private static String map(String word, boolean upper, Locale locale) {
+    private static String map(final String word, final boolean upper, final Locale locale) {
         return upper ? word.toUpperCase(locale) : word.toLowerCase(locale);
     }
 
-    private static String withLength(String original, String mapped) {
+    private static String withLength(final String original, final String mapped) {
         return mapped.length() == original.length()
                 ? mapped
                 : mapped + "   [" + original.length() + " → " + mapped.length() + "]";
@@ -162,16 +163,17 @@ public final class TextFormats {
     /// @param text     argument 3
     /// @param number   argument 4, an integer
     /// @return the error message, or empty if the format string is valid for these arguments
-    public static Optional<String> formatError(String pattern, double value, ZonedDateTime dateTime,
-                                               String text, long number) {
+    public static Optional<String> formatError(final String pattern, final double value, final ZonedDateTime dateTime,
+                                               final String text, final long number) {
         // A width or precision such as %.999999999f would build a giant string or run out of memory.
-        var specifier = FORMAT_SPECIFIER.matcher(pattern);
+        final var specifier = FORMAT_SPECIFIER.matcher(pattern);
         while (specifier.find()) {
-            for (var group : List.of(1, 2)) {
-                var digits = specifier.group(group);
+            for (final var group : List.of(1, 2)) {
+                final var digits = specifier.group(group);
                 // leading zeros do not make a number larger: %.0001f has precision 1
-                var significant = digits == null ? null : digits.replaceFirst("^0+(?=.)", "");
-                if (significant != null && (significant.length() > 4 || Integer.parseInt(significant) > MAX_FORMAT_SIZE)) {
+                final var significant = digits == null ? null : digits.replaceFirst("^0+(?=.)", "");
+                if (significant != null
+                        && (significant.length() > 4 || Integer.parseInt(significant) > MAX_FORMAT_SIZE)) {
                     return Optional.of("width or precision above " + MAX_FORMAT_SIZE + ": " + specifier.group());
                 }
             }
@@ -179,7 +181,7 @@ public final class TextFormats {
         try {
             String.format(Locale.ROOT, pattern, value, dateTime, text, number);
             return Optional.empty();
-        } catch (IllegalFormatException e) {
+        } catch (final IllegalFormatException e) {
             return Optional.of(e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
         }
     }
@@ -192,10 +194,11 @@ public final class TextFormats {
     /// @param text     argument 3
     /// @param number   argument 4, an integer
     /// @return the rows
-    public static List<LocaleProperty> formatRows(List<String> patterns, double value, ZonedDateTime dateTime,
-                                                  String text, long number) {
-        Object[] arguments = {value, dateTime, text, number};
-        var argumentsCode = value + ", zonedDateTime, " + JavaCode.string(text) + ", " + number + "L";
+    public static List<LocaleProperty> formatRows(final List<String> patterns, final double value,
+                                                  final ZonedDateTime dateTime,
+                                                  final String text, final long number) {
+        final Object[] arguments = {value, dateTime, text, number};
+        final var argumentsCode = value + ", zonedDateTime, " + JavaCode.string(text) + ", " + number + "L";
         return patterns.stream()
                 .map(pattern -> LocaleProperty.literal(pattern,
                         locale -> String.format(locale, pattern, arguments),

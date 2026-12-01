@@ -41,12 +41,13 @@ public final class Chronologies {
     ///
     /// @param date the date to convert
     /// @return the rows
-    public static List<LocaleProperty> rows(LocalDate date) {
-        var rows = new ArrayList<LocaleProperty>();
-        var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
-        for (var entry : ENTRIES) {
-            var chronology = entry.chronology();
-            var label = chronology.getId() + (chronology.getCalendarType() == null ? "" : "  (" + chronology.getCalendarType() + ")");
+    public static List<LocaleProperty> rows(final LocalDate date) {
+        final var rows = new ArrayList<LocaleProperty>();
+        final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+        for (final var entry : ENTRIES) {
+            final var chronology = entry.chronology();
+            final var label = chronology.getId()
+                    + (chronology.getCalendarType() == null ? "" : "  (" + chronology.getCalendarType() + ")");
             rows.add(LocaleProperty.literal(label,
                     locale -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
                             .localizedBy(locale).withChronology(chronology).format(date),
@@ -67,7 +68,7 @@ public final class Chronologies {
         return rows;
     }
 
-    private static String describe(ChronoLocalDate date, java.util.Locale locale) {
+    private static String describe(final ChronoLocalDate date, final java.util.Locale locale) {
         return date.getEra().getDisplayName(TextStyle.FULL, locale)
                 + " · " + date.get(ChronoField.YEAR_OF_ERA)
                 + " · " + date.lengthOfMonth()

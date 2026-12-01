@@ -42,15 +42,15 @@ public final class AppState {
     /// Creates the state with the given initial values.
     ///
     /// @param settings the initial values
-    public AppState(Settings settings) {
-        uiLanguage.set(settings.uiLanguage());
-        theme.set(settings.theme());
-        fontSize.set(Math.clamp(settings.fontSize(), MIN_FONT_SIZE, MAX_FONT_SIZE));
-        mainLocale.set(settings.mainLocale());
-        compareLocales.setAll(settings.compareLocales());
-        zone.set(settings.zone());
-        dateTime.set(settings.dateTime());
-        category.set(settings.category());
+    public AppState(final Settings settings) {
+        this.uiLanguage.set(settings.uiLanguage());
+        this.theme.set(settings.theme());
+        this.fontSize.set(Math.clamp(settings.fontSize(), MIN_FONT_SIZE, MAX_FONT_SIZE));
+        this.mainLocale.set(settings.mainLocale());
+        this.compareLocales.setAll(settings.compareLocales());
+        this.zone.set(settings.zone());
+        this.dateTime.set(settings.dateTime());
+        this.category.set(settings.category());
     }
 
     /// Captures the current values.
@@ -58,7 +58,7 @@ public final class AppState {
     /// @return the settings
     public Settings toSettings() {
         return new Settings(getUiLanguage(), getTheme(), getFontSize(), getMainLocale(),
-                List.copyOf(compareLocales), getZone(), getDateTime(), getCategory());
+                List.copyOf(this.compareLocales), getZone(), getDateTime(), getCategory());
     }
 
     /// Returns the main locale followed by the compare locales, without duplicates.
@@ -67,7 +67,7 @@ public final class AppState {
     ///
     /// @return the locales in column order
     public List<Locale> columnLocales() {
-        return Stream.concat(Stream.of(getMainLocale()), compareLocales.stream()).distinct().toList();
+        return Stream.concat(Stream.of(getMainLocale()), this.compareLocales.stream()).distinct().toList();
     }
 
     /// Resolves the local date-time in the selected zone.
@@ -77,103 +77,153 @@ public final class AppState {
         return LocalTimeResolution.of(getDateTime(), getZone());
     }
 
+    /// Returns the property holding the language of the user interface.
+    ///
+    /// @return the property
     public ObjectProperty<UiLanguage> uiLanguageProperty() {
-        return uiLanguage;
+        return this.uiLanguage;
     }
 
     public UiLanguage getUiLanguage() {
-        return uiLanguage.get();
+        return this.uiLanguage.get();
     }
 
-    public void setUiLanguage(UiLanguage value) {
-        uiLanguage.set(value);
+    /// Sets the language of the user interface.
+    ///
+    /// @param value the new value
+    public void setUiLanguage(final UiLanguage value) {
+        this.uiLanguage.set(value);
     }
 
+    /// Returns the property holding the color theme.
+    ///
+    /// @return the property
     public ObjectProperty<Theme> themeProperty() {
-        return theme;
+        return this.theme;
     }
 
     public Theme getTheme() {
-        return theme.get();
+        return this.theme.get();
     }
 
-    public void setTheme(Theme value) {
-        theme.set(value);
+    /// Sets the color theme.
+    ///
+    /// @param value the new value
+    public void setTheme(final Theme value) {
+        this.theme.set(value);
     }
 
+    /// Returns the property holding the font size in pixels.
+    ///
+    /// @return the property
     public IntegerProperty fontSizeProperty() {
-        return fontSize;
+        return this.fontSize;
     }
 
     public int getFontSize() {
-        return fontSize.get();
+        return this.fontSize.get();
     }
 
-    public void setFontSize(int value) {
-        fontSize.set(Math.clamp(value, MIN_FONT_SIZE, MAX_FONT_SIZE));
+    /// Sets the font size in pixels.
+    ///
+    /// The value is clamped to [#MIN_FONT_SIZE] .. [#MAX_FONT_SIZE].
+    ///
+    /// @param value the new value
+    public void setFontSize(final int value) {
+        this.fontSize.set(Math.clamp(value, MIN_FONT_SIZE, MAX_FONT_SIZE));
     }
 
+    /// Returns the property holding the locale being examined.
+    ///
+    /// @return the property
     public ObjectProperty<Locale> mainLocaleProperty() {
-        return mainLocale;
+        return this.mainLocale;
     }
 
     public Locale getMainLocale() {
-        return mainLocale.get();
+        return this.mainLocale.get();
     }
 
-    public void setMainLocale(Locale value) {
-        mainLocale.set(value);
+    /// Sets the locale being examined.
+    ///
+    /// @param value the new value
+    public void setMainLocale(final Locale value) {
+        this.mainLocale.set(value);
     }
 
     public ObservableList<Locale> getCompareLocales() {
-        return compareLocales;
+        return this.compareLocales;
     }
 
+    /// Returns the property holding the selected time zone.
+    ///
+    /// @return the property
     public ObjectProperty<ZoneId> zoneProperty() {
-        return zone;
+        return this.zone;
     }
 
     public ZoneId getZone() {
-        return zone.get();
+        return this.zone.get();
     }
 
-    public void setZone(ZoneId value) {
-        zone.set(value);
+    /// Sets the selected time zone.
+    ///
+    /// @param value the new value
+    public void setZone(final ZoneId value) {
+        this.zone.set(value);
     }
 
+    /// Returns the property holding the sample local date-time.
+    ///
+    /// @return the property
     public ObjectProperty<LocalDateTime> dateTimeProperty() {
-        return dateTime;
+        return this.dateTime;
     }
 
     public LocalDateTime getDateTime() {
-        return dateTime.get();
+        return this.dateTime.get();
     }
 
-    public void setDateTime(LocalDateTime value) {
-        dateTime.set(value);
+    /// Sets the sample local date-time.
+    ///
+    /// @param value the new value
+    public void setDateTime(final LocalDateTime value) {
+        this.dateTime.set(value);
     }
 
+    /// Returns the property holding whether the sample date-time keeps following the clock.
+    ///
+    /// @return the property
     public BooleanProperty liveProperty() {
-        return live;
+        return this.live;
     }
 
     public boolean isLive() {
-        return live.get();
+        return this.live.get();
     }
 
-    public void setLive(boolean value) {
-        live.set(value);
+    /// Sets whether the sample date-time keeps following the clock.
+    ///
+    /// @param value the new value
+    public void setLive(final boolean value) {
+        this.live.set(value);
     }
 
+    /// Returns the property holding the selected category.
+    ///
+    /// @return the property
     public ObjectProperty<Category> categoryProperty() {
-        return category;
+        return this.category;
     }
 
     public Category getCategory() {
-        return category.get();
+        return this.category.get();
     }
 
-    public void setCategory(Category value) {
-        category.set(value);
+    /// Sets the selected category.
+    ///
+    /// @param value the new value
+    public void setCategory(final Category value) {
+        this.category.set(value);
     }
 }

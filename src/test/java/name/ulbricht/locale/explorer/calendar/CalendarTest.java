@@ -23,7 +23,7 @@ class CalendarTest {
 
     @Test
     void weekRules() {
-        var rows = WeekRules.rows(LocalDate.of(2026, 11, 24));
+        final var rows = WeekRules.rows(LocalDate.of(2026, 11, 24));
         assertEquals("Montag", value(rows, "calendar.rule.firstDay", DE));
         assertEquals("4", value(rows, "calendar.rule.minimalDays", DE));
         assertEquals("ISO", value(rows, "calendar.rule.standard", DE));
@@ -36,9 +36,9 @@ class CalendarTest {
 
     @Test
     void turnOfYearHighlightsDiffringWeekYears() {
-        var rows = WeekRules.turnOfYearRows(2026, Locale.GERMAN);
+        final var rows = WeekRules.turnOfYearRows(2026, Locale.GERMAN);
         assertEquals(10, rows.size());
-        var dec29 = rows.get(3);
+        final var dec29 = rows.get(3);
         assertTrue(dec29.labelKey().startsWith("2026-12-29"));
         assertEquals("53 / 2026", dec29.value().apply(DE));
         assertEquals("1 / 2027", dec29.value().apply(US));
@@ -48,33 +48,33 @@ class CalendarTest {
 
     @Test
     void monthSheetFollowsFirstDayOfWeek() {
-        var german = MonthSheet.of(YearMonth.of(2026, 11), DE);
+        final var german = MonthSheet.of(YearMonth.of(2026, 11), DE);
         assertEquals("November 2026", german.title());
         assertEquals("M", german.weekdays().getFirst());
         assertEquals(LocalDate.of(2026, 10, 26), german.weeks().getFirst().days().getFirst().date());
         assertEquals("44", german.weeks().getFirst().number());
 
-        var us = MonthSheet.of(YearMonth.of(2026, 11), US);
+        final var us = MonthSheet.of(YearMonth.of(2026, 11), US);
         assertEquals("S", us.weekdays().getFirst());
         assertEquals(LocalDate.of(2026, 11, 1), us.weeks().getFirst().days().getFirst().date());
 
-        var egypt = MonthSheet.of(YearMonth.of(2026, 11), EG);
+        final var egypt = MonthSheet.of(YearMonth.of(2026, 11), EG);
         assertEquals(LocalDate.of(2026, 10, 31), egypt.weeks().getFirst().days().getFirst().date());
         assertEquals("٣١", egypt.weeks().getFirst().days().getFirst().text());
     }
 
     @Test
     void monthSheetIsGregorianEvenWithACalendarExtension() {
-        var sheet = MonthSheet.of(YearMonth.of(2026, 11), Locale.forLanguageTag("en-u-ca-islamic-umalqura"));
+        final var sheet = MonthSheet.of(YearMonth.of(2026, 11), Locale.forLanguageTag("en-u-ca-islamic-umalqura"));
         assertEquals("November 2026", sheet.title());
-        var first = sheet.weeks().stream().flatMap(week -> week.days().stream())
+        final var first = sheet.weeks().stream().flatMap(week -> week.days().stream())
                 .filter(day -> day.date().equals(LocalDate.of(2026, 11, 1))).findFirst().orElseThrow();
         assertEquals("1", first.text());
     }
 
     @Test
     void chronologies() {
-        var rows = Chronologies.rows(LocalDate.of(2026, 11, 24));
+        final var rows = Chronologies.rows(LocalDate.of(2026, 11, 24));
         assertEquals(10, rows.size());
         assertTrue(rows.get(2).value().apply(Locale.forLanguageTag("ja-JP")).contains("令和8年"));
         assertTrue(rows.get(4).value().apply(Locale.forLanguageTag("th-TH")).contains("2569"));
@@ -82,13 +82,13 @@ class CalendarTest {
 
     @Test
     void dateOutsideAChronologyOnlyBreaksItsCells() {
-        var rows = Chronologies.rows(LocalDate.of(1850, 1, 1));
-        var japan = Locale.forLanguageTag("ja-JP");
+        final var rows = Chronologies.rows(LocalDate.of(1850, 1, 1));
+        final var japan = Locale.forLanguageTag("ja-JP");
         assertThrows(DateTimeException.class, () -> rows.get(3).value().apply(japan));
         assertTrue(rows.get(1).value().apply(japan).contains("1850"));
     }
 
-    private static String value(List<LocaleProperty> rows, String key, Locale locale) {
+    private static String value(final List<LocaleProperty> rows, final String key, final Locale locale) {
         return rows.stream().filter(row -> row.labelKey().equals(key)).findFirst().orElseThrow().value().apply(locale);
     }
 }

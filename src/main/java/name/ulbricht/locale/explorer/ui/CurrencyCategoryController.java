@@ -101,162 +101,167 @@ public final class CurrencyCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public CurrencyCategoryController(CategoryContext context) {
+    public CurrencyCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
-        this.uiLocale = state.getUiLanguage().locale();
+        this.uiLocale = this.state.getUiLanguage().locale();
     }
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        formats = table(formatsTable, resources.getString("number.format"));
-        localeCurrency = table(localeTable, resources.getString("common.property"));
-        symbols = table(symbolsTable, resources.getString("currency.currency"));
-        visualizeCheck.selectedProperty().subscribe(selected -> tables.forEach(t -> t.setVisualizeSpecialCharacters(selected)));
+        this.formats = table(this.formatsTable, this.resources.getString("number.format"));
+        this.localeCurrency = table(this.localeTable, this.resources.getString("common.property"));
+        this.symbols = table(this.symbolsTable, this.resources.getString("currency.currency"));
+        this.visualizeCheck.selectedProperty()
+                .subscribe(selected -> this.tables.forEach(t -> t.setVisualizeSpecialCharacters(selected)));
 
         initFormats();
-        localeCurrency.setRows(Currencies.localeCurrencyRows(uiLocale));
+        this.localeCurrency.setRows(Currencies.localeCurrencyRows(this.uiLocale));
         initSymbols();
         initAll();
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
         updateLocales();
     }
 
-    private LocaleTable table(TableView<LocaleProperty> view, String header) {
-        var table = new LocaleTable(view, header, context);
-        tables.add(table);
+    private LocaleTable table(final TableView<LocaleProperty> view, final String header) {
+        final var table = new LocaleTable(view, header, this.context);
+        this.tables.add(table);
         return table;
     }
 
     private void updateLocales() {
-        var locales = state.columnLocales();
-        formats.setLocales(locales);
-        localeCurrency.setLocales(locales);
+        final var locales = this.state.columnLocales();
+        this.formats.setLocales(locales);
+        this.localeCurrency.setLocales(locales);
         updateSymbolLocales();
-        allTable.refresh();
+        this.allTable.refresh();
     }
 
     // --- Formats -----------------------------------------------------------------------------
 
     private void initFormats() {
-        amountBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        amountBox.getStyleClass().add("mono");
-        amountSuggestions = SuggestionBox.install(amountBox, context, "currency.amount", AMOUNT_SUGGESTIONS, text -> {
-            try {
-                amount = NumberOptions.parseDecimal(text);
-                showError(amountError, null);
-                amountSuggestions.remember(text.strip());
-                updateFormats();
-            } catch (NumberFormatException _) {
-                showError(amountError, Messages.format(resources, "common.number.invalid", text));
-            }
-        });
-        amountSuggestions.setValue(DEFAULT_AMOUNT);
+        this.amountBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.amountBox.getStyleClass().add("mono");
+        this.amountSuggestions = SuggestionBox.install(this.amountBox, this.context, "currency.amount",
+                AMOUNT_SUGGESTIONS, text -> {
+                    try {
+                        this.amount = NumberOptions.parseDecimal(text);
+                        showError(this.amountError, null);
+                        this.amountSuggestions.remember(text.strip());
+                        updateFormats();
+                    } catch (NumberFormatException _) {
+                        showError(this.amountError, Messages.format(this.resources, "common.number.invalid", text));
+                    }
+                });
+        this.amountSuggestions.setValue(DEFAULT_AMOUNT);
 
-        var codes = new ArrayList<String>();
+        final var codes = new ArrayList<String>();
         codes.add(FROM_LOCALE);
-        currencies.forEach(currency -> codes.add(currency.getCurrencyCode()));
-        currencyBox.getItems().setAll(codes);
-        currencyBox.setConverter(readOnly(code -> code.isEmpty()
-                ? resources.getString("currency.fromLocale")
-                : code + " · " + Currency.getInstance(code).getDisplayName(uiLocale)));
-        currencyBox.setValue(FROM_LOCALE);
-        currencyBox.setOnAction(_ -> updateFormats());
+        this.currencies.forEach(currency -> codes.add(currency.getCurrencyCode()));
+        this.currencyBox.getItems().setAll(codes);
+        this.currencyBox.setConverter(readOnly(code -> code.isEmpty()
+                ? this.resources.getString("currency.fromLocale")
+                : code + " · " + Currency.getInstance(code).getDisplayName(this.uiLocale)));
+        this.currencyBox.setValue(FROM_LOCALE);
+        this.currencyBox.setOnAction(_ -> updateFormats());
 
-        digitsBox.getItems().setAll(UNCHANGED_DIGITS, Currencies.CURRENCY_DIGITS, 0, 1, 2, 3, 4);
-        digitsBox.setConverter(readOnly(digits -> switch (digits) {
-            case UNCHANGED_DIGITS -> resources.getString("currency.digits.unchanged");
-            case Currencies.CURRENCY_DIGITS -> resources.getString("currency.digits.currency");
+        this.digitsBox.getItems().setAll(UNCHANGED_DIGITS, Currencies.CURRENCY_DIGITS, 0, 1, 2, 3, 4);
+        this.digitsBox.setConverter(readOnly(digits -> switch (digits) {
+            case UNCHANGED_DIGITS -> this.resources.getString("currency.digits.unchanged");
+            case Currencies.CURRENCY_DIGITS -> this.resources.getString("currency.digits.currency");
             default -> String.valueOf(digits);
         }));
-        digitsBox.setValue(UNCHANGED_DIGITS);
-        digitsBox.setOnAction(_ -> updateFormats());
+        this.digitsBox.setValue(UNCHANGED_DIGITS);
+        this.digitsBox.setOnAction(_ -> updateFormats());
         updateFormats();
     }
 
     private void updateFormats() {
-        if (digitsBox.getValue() == null || currencyBox.getValue() == null) {
+        if (this.digitsBox.getValue() == null || this.currencyBox.getValue() == null) {
             return;
         }
-        var code = currencyBox.getValue();
-        var currency = code.isEmpty() ? null : Currency.getInstance(code);
-        var digits = digitsBox.getValue() == UNCHANGED_DIGITS ? null : digitsBox.getValue();
-        formats.setRows(Currencies.formatRows(amount, currency, digits));
+        final var code = this.currencyBox.getValue();
+        final var currency = code.isEmpty() ? null : Currency.getInstance(code);
+        final var digits = this.digitsBox.getValue() == UNCHANGED_DIGITS ? null : this.digitsBox.getValue();
+        this.formats.setRows(Currencies.formatRows(this.amount, currency, digits));
     }
 
     // --- Symbols -----------------------------------------------------------------------------
 
     private void initSymbols() {
-        symbolLocalesBox.getItems().setAll(SymbolLocales.values());
-        symbolLocalesBox.setConverter(readOnly(choice -> resources.getString(switch (choice) {
+        this.symbolLocalesBox.getItems().setAll(SymbolLocales.values());
+        this.symbolLocalesBox.setConverter(readOnly(choice -> this.resources.getString(switch (choice) {
             case COLUMNS -> "common.locales.columns";
             case ENGLISH -> "currency.symbols.english";
         })));
-        symbolLocalesBox.setValue(SymbolLocales.COLUMNS);
-        symbolLocalesBox.setOnAction(_ -> updateSymbolLocales());
-        symbols.setRows(Currencies.symbolRows(Currencies.SYMBOL_CURRENCIES));
+        this.symbolLocalesBox.setValue(SymbolLocales.COLUMNS);
+        this.symbolLocalesBox.setOnAction(_ -> updateSymbolLocales());
+        this.symbols.setRows(Currencies.symbolRows(Currencies.SYMBOL_CURRENCIES));
     }
 
     private void updateSymbolLocales() {
-        symbols.setLocales(symbolLocalesBox.getValue() == SymbolLocales.ENGLISH
+        this.symbols.setLocales(this.symbolLocalesBox.getValue() == SymbolLocales.ENGLISH
                 ? Currencies.ENGLISH_VARIANTS
-                : state.columnLocales());
+                : this.state.columnLocales());
     }
 
     // --- All currencies ----------------------------------------------------------------------
 
     private void initAll() {
-        all = new FilterTable<>(allTable, currencies, filterField, countLabel, context);
-        allCodeColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getCurrencyCode()));
-        allNumericColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getNumericCodeAsString()));
-        allDigitsColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+        this.all = new FilterTable<>(this.allTable, this.currencies, this.filterField, this.countLabel, this.context);
+        this.allCodeColumn.setCellValueFactory(
+                features -> new ReadOnlyStringWrapper(features.getValue().getCurrencyCode()));
+        this.allNumericColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                features.getValue().getNumericCodeAsString()));
+        this.allDigitsColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 String.valueOf(features.getValue().getDefaultFractionDigits())));
-        allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getDisplayName(uiLocale)));
-        allSymbolColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                features.getValue().getSymbol(state.getMainLocale())));
-        all.onDoubleClick(this::useCurrency);
+        this.allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                features.getValue().getDisplayName(this.uiLocale)));
+        this.allSymbolColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                features.getValue().getSymbol(this.state.getMainLocale())));
+        this.all.onDoubleClick(this::useCurrency);
 
-        digitsFilterBox.getItems().setAll(ALL_DIGITS, -1, 0, 2, 3, 4);
-        digitsFilterBox.setConverter(readOnly(digits -> digits == ALL_DIGITS
-                ? resources.getString("currency.all.digitsAll")
+        this.digitsFilterBox.getItems().setAll(ALL_DIGITS, -1, 0, 2, 3, 4);
+        this.digitsFilterBox.setConverter(readOnly(digits -> digits == ALL_DIGITS
+                ? this.resources.getString("currency.all.digitsAll")
                 : String.valueOf(digits)));
-        digitsFilterBox.setValue(ALL_DIGITS);
-        digitsFilterBox.setOnAction(_ -> updateFilter());
-        filterField.textProperty().subscribe((_, _) -> updateFilter());
+        this.digitsFilterBox.setValue(ALL_DIGITS);
+        this.digitsFilterBox.setOnAction(_ -> updateFilter());
+        this.filterField.textProperty().subscribe((_, _) -> updateFilter());
         updateFilter();
     }
 
     private void updateFilter() {
-        var query = all.query();
+        final var query = this.all.query();
         Predicate<Currency> predicate = currency -> query.isEmpty()
                 || currency.getCurrencyCode().toLowerCase(Locale.ROOT).contains(query)
-                || currency.getDisplayName(uiLocale).toLowerCase(uiLocale).contains(query);
-        var digits = digitsFilterBox.getValue();
+                || currency.getDisplayName(this.uiLocale).toLowerCase(this.uiLocale).contains(query);
+        final var digits = this.digitsFilterBox.getValue();
         if (digits != null && digits != ALL_DIGITS) {
             predicate = predicate.and(currency -> currency.getDefaultFractionDigits() == digits);
         }
-        all.filter(predicate);
+        this.all.filter(predicate);
     }
 
     @FXML
     private void onUseCurrency() {
-        var currency = allTable.getSelectionModel().getSelectedItem();
+        final var currency = this.allTable.getSelectionModel().getSelectedItem();
         if (currency != null) {
             useCurrency(currency);
         }
     }
 
-    private void useCurrency(Currency currency) {
+    private void useCurrency(final Currency currency) {
         // the currency box updates the formats itself
-        currencyBox.setValue(currency.getCurrencyCode());
+        this.currencyBox.setValue(currency.getCurrencyCode());
     }
 }

@@ -34,7 +34,7 @@ final class ChoiceHandler<T> {
     private boolean suppressed;
     private boolean cancelled;
 
-    private ChoiceHandler(ComboBox<T> box, Consumer<T> action) {
+    private ChoiceHandler(final ComboBox<T> box, final Consumer<T> action) {
         this.box = box;
         this.action = action;
         this.chosen = box.getValue();
@@ -48,8 +48,8 @@ final class ChoiceHandler<T> {
     /// @param box    the combo box
     /// @param action called with the chosen value, which may be `null`
     /// @param <T>    the value type
-    static <T> void install(ComboBox<T> box, Consumer<T> action) {
-        var handler = new ChoiceHandler<>(box, action);
+    static <T> void install(final ComboBox<T> box, final Consumer<T> action) {
+        final var handler = new ChoiceHandler<>(box, action);
         box.addEventFilter(KeyEvent.KEY_PRESSED, handler::keyPressed);
         box.addEventFilter(KeyEvent.KEY_RELEASED, _ -> handler.browsing = false);
         box.valueProperty().subscribe((_, _) -> handler.valueChanged());
@@ -72,36 +72,36 @@ final class ChoiceHandler<T> {
     }
 
     private void popupHidden() {
-        if (cancelled) {
+        if (this.cancelled) {
             // Escape: forget what was browsed in the list
-            cancelled = false;
+            this.cancelled = false;
             restoreIfOnlyBrowsed();
             return;
         }
-        pending = false;
-        choose(box.getValue());
+        this.pending = false;
+        choose(this.box.getValue());
     }
 
-    private void keyPressed(KeyEvent event) {
+    private void keyPressed(final KeyEvent event) {
         switch (event.getCode()) {
-            case UP, DOWN, PAGE_UP, PAGE_DOWN, HOME, END -> browsing = true;
+            case UP, DOWN, PAGE_UP, PAGE_DOWN, HOME, END -> this.browsing = true;
             case ENTER -> {
-                if (box.isShowing()) {
+                if (this.box.isShowing()) {
                     return;
                 }
-                if (box.isEditable()) {
+                if (this.box.isEditable()) {
                     // take over the typed text now; the box would do it only on key release
-                    suppressed = true;
+                    this.suppressed = true;
                     try {
-                        box.commitValue();
+                        this.box.commitValue();
                     } finally {
-                        suppressed = false;
+                        this.suppressed = false;
                     }
                 }
-                pending = false;
+                this.pending = false;
                 // Enter runs the action also for an unchanged value, to evaluate it again
-                chosen = box.getValue();
-                action.accept(chosen);
+                this.chosen = this.box.getValue();
+                this.action.accept(this.chosen);
             }
             default -> {
                 // other keys edit the text or are handled by the combo box
@@ -110,35 +110,35 @@ final class ChoiceHandler<T> {
     }
 
     private void valueChanged() {
-        if (suppressed) {
+        if (this.suppressed) {
             return;
         }
-        if (box.isShowing() || browsing) {
-            pending = true;
+        if (this.box.isShowing() || this.browsing) {
+            this.pending = true;
         } else {
-            pending = false;
-            choose(box.getValue());
+            this.pending = false;
+            choose(this.box.getValue());
         }
     }
 
     private void restoreIfOnlyBrowsed() {
-        if (!pending) {
+        if (!this.pending) {
             return;
         }
-        pending = false;
-        suppressed = true;
+        this.pending = false;
+        this.suppressed = true;
         try {
-            box.setValue(chosen);
+            this.box.setValue(this.chosen);
         } finally {
-            suppressed = false;
+            this.suppressed = false;
         }
     }
 
-    private void choose(T value) {
-        if (Objects.equals(value, chosen)) {
+    private void choose(final T value) {
+        if (Objects.equals(value, this.chosen)) {
             return;
         }
-        chosen = value;
-        action.accept(value);
+        this.chosen = value;
+        this.action.accept(value);
     }
 }

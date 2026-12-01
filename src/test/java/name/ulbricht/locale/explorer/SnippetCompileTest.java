@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -65,21 +64,21 @@ class SnippetCompileTest {
             """;
 
     @Test
-    void snippetsCompile(@TempDir Path directory) throws IOException, InterruptedException {
-        var snippets = new ArrayList<String>();
-        var dateTime = ZonedDateTime.of(2026, 11, 24, 14, 35, 7, 0, ZoneId.of("Europe/Berlin"));
-        var instant = dateTime.toInstant();
-        var berlin = ZoneId.of("Europe/Berlin");
+    void snippetsCompile(final @TempDir Path directory) throws IOException, InterruptedException {
+        final var snippets = new ArrayList<String>();
+        final var dateTime = ZonedDateTime.of(2026, 11, 24, 14, 35, 7, 0, ZoneId.of("Europe/Berlin"));
+        final var instant = dateTime.toInstant();
+        final var berlin = ZoneId.of("Europe/Berlin");
 
-        var rows = new ArrayList<LocaleProperty>();
+        final var rows = new ArrayList<LocaleProperty>();
         rows.addAll(LocaleDetails.rows(Locale.GERMAN));
         rows.addAll(LocaleExtensions.previewRows(dateTime));
-        for (var kind : TemporalKind.values()) {
+        for (final var kind : TemporalKind.values()) {
             rows.addAll(DateTimeFormats.styleRows(dateTime, kind, true, true));
         }
         rows.addAll(DateTimeFormats.skeletonRows(dateTime, List.of("yMMMd", "jm")));
         rows.addAll(DateTimeFormats.patternRows(dateTime, "EEEE, d. MMMM y"));
-        for (var parser : DateTimeParsing.Parser.standard()) {
+        for (final var parser : DateTimeParsing.Parser.standard()) {
             rows.addAll(DateTimeParsing.rows("24.11.26", parser, ResolverStyle.SMART, dateTime));
         }
         rows.addAll(LegacyDateFormats.rows(dateTime));
@@ -93,7 +92,7 @@ class SnippetCompileTest {
         rows.addAll(NumberFormats.patternRows(new BigDecimal("-1234567.891"), "#,##0.00", false));
         rows.addAll(NumberFormats.compactRows(1));
         rows.addAll(NumberFormats.numberingRows(new BigDecimal("1234.5")));
-        for (var kind : NumberFormats.Kind.values()) {
+        for (final var kind : NumberFormats.Kind.values()) {
             rows.addAll(NumberFormats.parseRows("1.234,5", kind, false, false));
         }
         rows.addAll(Currencies.formatRows(new BigDecimal("-1234.567"), Currency.getInstance("EUR"), 2));
@@ -106,13 +105,13 @@ class SnippetCompileTest {
         rows.addAll(TextCollation.sortRows(List.of("a", "ä", "z"), TextCollation.STRENGTHS.getFirst(),
                 TextCollation.DECOMPOSITIONS.getFirst(), Locale.GERMAN));
         rows.addAll(TextCollation.compareRows("a", "ä", TextCollation.DECOMPOSITIONS.getFirst()));
-        for (var row : rows) {
-            for (var locale : LOCALES) {
+        for (final var row : rows) {
+            for (final var locale : LOCALES) {
                 snippets.add(row.code().apply(locale));
             }
         }
 
-        var facts = new ArrayList<Fact>();
+        final var facts = new ArrayList<Fact>();
         facts.addAll(SystemInfo.runtimeFacts());
         facts.addAll(SystemInfo.defaultFacts());
         facts.addAll(SystemInfo.availabilityFacts(Locale.forLanguageTag("de-DE-u-nu-arab")));
@@ -123,27 +122,28 @@ class SnippetCompileTest {
         facts.addAll(TextCollation.normalizationFacts("é"));
         facts.forEach(fact -> snippets.add(fact.code()));
 
-        for (var kind : DateTimeNames.Kind.values()) {
-            for (var sample : kind.samples()) {
+        for (final var kind : DateTimeNames.Kind.values()) {
+            for (final var sample : kind.samples()) {
                 snippets.add(kind.code(sample, DateTimeNames.STYLES.getFirst(), Locale.GERMAN));
             }
         }
 
-        var source = new StringBuilder(IMPORTS).append("class Snippets {\n");
+        final var source = new StringBuilder(IMPORTS).append("class Snippets {\n");
         for (var i = 0; i < snippets.size(); i++) {
             source.append("static void s").append(i).append("() throws Exception {\n")
                     .append(snippets.get(i)).append("\n}\n");
         }
         source.append("}\n");
-        var file = directory.resolve("Snippets.java");
+        final var file = directory.resolve("Snippets.java");
         Files.writeString(file, source, StandardCharsets.UTF_8);
 
-        var javac = Path.of(System.getProperty("java.home"), "bin", "javac").toString();
-        var process = new ProcessBuilder(javac, "-encoding", "UTF-8", "-proc:none", "-d", directory.toString(), file.toString())
+        final var javac = Path.of(System.getProperty("java.home"), "bin", "javac").toString();
+        final var process = new ProcessBuilder(javac, "-encoding", "UTF-8", "-proc:none", "-d", directory.toString(),
+                file.toString())
                 .redirectErrorStream(true)
                 .start();
         // reading the whole output waits until javac has ended
-        var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        final var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         process.waitFor();
         assertEquals(0, process.exitValue(), snippets.size() + " snippets, javac output:\n" + output);
     }

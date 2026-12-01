@@ -19,26 +19,26 @@ public final class LiveClock {
     /// Creates the clock and follows the live flag of the state.
     ///
     /// @param state the application state
-    public LiveClock(AppState state) {
+    public LiveClock(final AppState state) {
         this.state = state;
         this.timeline = new Timeline(new KeyFrame(Duration.seconds(1), _ -> tick()));
         this.timeline.setCycleCount(Animation.INDEFINITE);
         state.liveProperty().subscribe(live -> {
             if (live) {
                 tick();
-                timeline.play();
+                this.timeline.play();
             } else {
-                timeline.stop();
+                this.timeline.stop();
             }
         });
     }
 
     /// Stops the clock.
     public void stop() {
-        timeline.stop();
+        this.timeline.stop();
     }
 
     private void tick() {
-        state.setDateTime(LocalDateTime.now(state.getZone()).truncatedTo(ChronoUnit.SECONDS));
+        this.state.setDateTime(LocalDateTime.now(this.state.getZone()).truncatedTo(ChronoUnit.SECONDS));
     }
 }

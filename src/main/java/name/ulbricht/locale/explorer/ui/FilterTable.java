@@ -38,7 +38,8 @@ final class FilterTable<T> {
     /// @param filterField the text field for the search text
     /// @param countLabel  the label showing the number of matching items
     /// @param context     the category context
-    FilterTable(TableView<T> table, List<T> all, TextField filterField, Label countLabel, CategoryContext context) {
+    FilterTable(final TableView<T> table, final List<T> all, final TextField filterField, final Label countLabel,
+                final CategoryContext context) {
         this.table = table;
         this.items = new FilteredList<>(FXCollections.observableArrayList(all));
         this.total = all.size();
@@ -46,7 +47,7 @@ final class FilterTable<T> {
         this.countLabel = countLabel;
         this.context = context;
         // A filtered list cannot be sorted itself; the sorted view follows the column headers.
-        var sorted = new SortedList<>(items);
+        final var sorted = new SortedList<>(this.items);
         sorted.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(sorted);
     }
@@ -54,9 +55,9 @@ final class FilterTable<T> {
     /// Calls an action when a row is double-clicked.
     ///
     /// @param action called with the item of the row
-    void onDoubleClick(Consumer<T> action) {
-        table.setRowFactory(_ -> {
-            var row = new TableRow<T>();
+    void onDoubleClick(final Consumer<T> action) {
+        this.table.setRowFactory(_ -> {
+            final var row = new TableRow<T>();
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !row.isEmpty()) {
                     action.accept(row.getItem());
@@ -70,7 +71,7 @@ final class FilterTable<T> {
     ///
     /// @return the search text, empty if there is none
     String query() {
-        var text = filterField.getText();
+        final var text = this.filterField.getText();
         return text == null ? "" : text.strip().toLowerCase(uiLocale());
     }
 
@@ -78,7 +79,7 @@ final class FilterTable<T> {
     ///
     /// @return the locale
     Locale uiLocale() {
-        return context.state().getUiLanguage().locale();
+        return this.context.state().getUiLanguage().locale();
     }
 
     /// Shows only the items matching a predicate and updates the count.
@@ -87,11 +88,12 @@ final class FilterTable<T> {
     /// position survive when the filter is applied again, for example every second in live mode.
     ///
     /// @param predicate the predicate
-    void filter(Predicate<T> predicate) {
-        var matching = items.getSource().stream().filter(predicate).toList();
-        if (!matching.equals(List.copyOf(items))) {
-            items.setPredicate(predicate);
+    void filter(final Predicate<T> predicate) {
+        final var matching = this.items.getSource().stream().filter(predicate).toList();
+        if (!matching.equals(List.copyOf(this.items))) {
+            this.items.setPredicate(predicate);
         }
-        countLabel.setText(Messages.format(context.resources(), "common.count", items.size(), total));
+        this.countLabel.setText(Messages.format(this.context.resources(), "common.count", this.items.size(),
+                this.total));
     }
 }

@@ -20,7 +20,7 @@ public final class Messages {
     ///
     /// @param language the language
     /// @return the bundle
-    public static ResourceBundle bundle(UiLanguage language) {
+    public static ResourceBundle bundle(final UiLanguage language) {
         return ResourceBundle.getBundle(BUNDLE, language.locale());
     }
 
@@ -30,7 +30,7 @@ public final class Messages {
     /// @param key       the key
     /// @param arguments the arguments
     /// @return the formatted message
-    public static String format(ResourceBundle bundle, String key, Object... arguments) {
+    public static String format(final ResourceBundle bundle, final String key, final Object... arguments) {
         return new MessageFormat(bundle.getString(key), bundle.getLocale()).format(arguments);
     }
 }

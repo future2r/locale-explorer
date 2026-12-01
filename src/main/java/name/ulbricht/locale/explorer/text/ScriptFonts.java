@@ -22,7 +22,7 @@ public final class ScriptFonts {
 
     private final Map<UnicodeScript, List<String>> families;
 
-    private ScriptFonts(Map<UnicodeScript, List<String>> families) {
+    private ScriptFonts(final Map<UnicodeScript, List<String>> families) {
         this.families = families;
     }
 
@@ -30,7 +30,7 @@ public final class ScriptFonts {
     ///
     /// @param osName the value of the system property `os.name`
     /// @return the font families, empty for systems with a complete font fallback
-    public static ScriptFonts forOperatingSystem(String osName) {
+    public static ScriptFonts forOperatingSystem(final String osName) {
         return osName != null && osName.startsWith("Windows")
                 ? new ScriptFonts(WINDOWS)
                 : new ScriptFonts(Map.of());
@@ -46,14 +46,14 @@ public final class ScriptFonts {
     /// @param text      the text, may be `null`
     /// @param installed tells whether a font family is installed
     /// @return the family, or empty if the default font is fine
-    public Optional<String> familyFor(String text, Predicate<String> installed) {
-        if (text == null || families.isEmpty()) {
+    public Optional<String> familyFor(final String text, final Predicate<String> installed) {
+        if (text == null || this.families.isEmpty()) {
             return Optional.empty();
         }
         return text.codePoints()
                 .mapToObj(UnicodeScript::of)
                 .distinct()
-                .map(families::get)
+                .map(this.families::get)
                 .filter(candidates -> candidates != null)
                 .flatMap(List::stream)
                 .filter(installed)
@@ -61,8 +61,8 @@ public final class ScriptFonts {
     }
 
     private static Map<UnicodeScript, List<String>> windowsFamilies() {
-        var map = new EnumMap<UnicodeScript, List<String>>(UnicodeScript.class);
-        for (var script : List.of(UnicodeScript.ETHIOPIC, UnicodeScript.TIFINAGH, UnicodeScript.ADLAM,
+        final var map = new EnumMap<UnicodeScript, List<String>>(UnicodeScript.class);
+        for (final var script : List.of(UnicodeScript.ETHIOPIC, UnicodeScript.TIFINAGH, UnicodeScript.ADLAM,
                 UnicodeScript.NKO, UnicodeScript.VAI, UnicodeScript.OSMANYA)) {
             map.put(script, List.of("Ebrima", "Noto Sans " + displayName(script)));
         }
@@ -71,7 +71,7 @@ public final class ScriptFonts {
         return Map.copyOf(map);
     }
 
-    private static String displayName(UnicodeScript script) {
+    private static String displayName(final UnicodeScript script) {
         return switch (script) {
             case NKO -> "NKo";
             default -> script.name().charAt(0) + script.name().substring(1).toLowerCase(Locale.ROOT);

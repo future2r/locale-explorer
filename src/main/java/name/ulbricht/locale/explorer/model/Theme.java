@@ -19,8 +19,8 @@ public enum Theme {
     ///
     /// @param name the stored name, may be `null`
     /// @return the theme
-    public static Theme parse(String name) {
-        for (var theme : values()) {
+    public static Theme parse(final String name) {
+        for (final var theme : values()) {
             if (theme.name().equals(name)) {
                 return theme;
             }

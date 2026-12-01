@@ -2,6 +2,7 @@ package name.ulbricht.locale.explorer.text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /// Describes the code points of a string, to make invisible or look-alike characters visible.
@@ -35,7 +36,7 @@ public final class CodePoints {
     ///
     /// @param text the text
     /// @return the code points separated by spaces, for example `U+0031 U+202F U+0032`
-    public static String describe(String text) {
+    public static String describe(final String text) {
         return text.codePoints()
                 .mapToObj(codePoint -> "U+%04X".formatted(codePoint))
                 .collect(Collectors.joining(" "));
@@ -45,7 +46,7 @@ public final class CodePoints {
     ///
     /// @param text the text
     /// @return one line per code point, for example `U+202F NARROW NO-BREAK SPACE`
-    public static String describeWithNames(String text) {
+    public static String describeWithNames(final String text) {
         return text.codePoints()
                 .mapToObj(codePoint -> "U+%04X %s".formatted(codePoint, nameOf(codePoint)))
                 .collect(Collectors.joining("\n"));
@@ -55,7 +56,7 @@ public final class CodePoints {
     ///
     /// @param codePoint the code point
     /// @return the kind, or `null` for an ordinary character
-    public static Mark markOf(int codePoint) {
+    public static Mark markOf(final int codePoint) {
         return switch (codePoint) {
             case 0x00A0 -> Mark.NO_BREAK_SPACE;
             case 0x202F -> Mark.NARROW_NO_BREAK_SPACE;
@@ -70,11 +71,11 @@ public final class CodePoints {
     ///
     /// @param text the text
     /// @return the segments in text order; joined, they give the original text
-    public static List<Segment> segments(String text) {
-        var segments = new ArrayList<Segment>();
-        var plain = new StringBuilder();
+    public static List<Segment> segments(final String text) {
+        final var segments = new ArrayList<Segment>();
+        final var plain = new StringBuilder();
         text.codePoints().forEach(codePoint -> {
-            var mark = markOf(codePoint);
+            final var mark = markOf(codePoint);
             if (mark == null) {
                 plain.appendCodePoint(codePoint);
                 return;
@@ -95,12 +96,12 @@ public final class CodePoints {
     ///
     /// @param text the text
     /// @return whether the text contains special characters
-    public static boolean hasSpecialCharacters(String text) {
+    public static boolean hasSpecialCharacters(final String text) {
         return text.codePoints().anyMatch(codePoint -> markOf(codePoint) != null);
     }
 
-    private static String nameOf(int codePoint) {
-        var name = Character.getName(codePoint);
-        return name == null ? "" : name;
+    private static String nameOf(final int codePoint) {
+        final var name = Character.getName(codePoint);
+        return Objects.requireNonNullElse(name, "");
     }
 }

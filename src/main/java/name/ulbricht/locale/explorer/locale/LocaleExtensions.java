@@ -8,7 +8,6 @@ import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
 import java.time.temporal.WeekFields;
 import java.util.Currency;
-import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,7 +42,7 @@ public final class LocaleExtensions {
     ///
     /// @param key one of [#KEYS]
     /// @return the suggestions
-    public static List<String> suggestedValues(String key) {
+    public static List<String> suggestedValues(final String key) {
         return switch (key) {
             case "ca" -> Chronology.getAvailableChronologies().stream()
                     .map(Chronology::getCalendarType)
@@ -74,8 +73,8 @@ public final class LocaleExtensions {
     /// @param keywords the keywords, key to type
     /// @return the resulting locale
     /// @throws IllformedLocaleException if a type is not well-formed
-    public static Locale apply(Locale base, Map<String, String> keywords) {
-        var builder = new Locale.Builder().setLocale(base);
+    public static Locale apply(final Locale base, final Map<String, String> keywords) {
+        final var builder = new Locale.Builder().setLocale(base);
         keywords.forEach((key, type) ->
                 builder.setUnicodeLocaleKeyword(key, type == null || type.isBlank() ? null : type.strip()));
         return builder.build();
@@ -85,17 +84,19 @@ public final class LocaleExtensions {
     ///
     /// @param dateTime the date-time to format
     /// @return the rows
-    public static List<LocaleProperty> previewRows(ZonedDateTime dateTime) {
+    public static List<LocaleProperty> previewRows(final ZonedDateTime dateTime) {
         return List.of(
                 LocaleProperty.of("preview.dateFull",
-                        locale -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).localizedBy(locale).format(dateTime),
+                        locale -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).localizedBy(locale)
+                                .format(dateTime),
                         locale -> JavaCode.withLocale(locale,
                                 JavaCode.zonedDateTime(dateTime),
                                 "DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)",
                                 "        .localizedBy(locale)",
                                 "        .format(zonedDateTime);")),
                 LocaleProperty.of("preview.timeShort",
-                        locale -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).localizedBy(locale).format(dateTime),
+                        locale -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).localizedBy(locale)
+                                .format(dateTime),
                         locale -> JavaCode.withLocale(locale,
                                 JavaCode.zonedDateTime(dateTime),
                                 "DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)",

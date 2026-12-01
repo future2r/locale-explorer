@@ -40,10 +40,12 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.Subscription;
 import javafx.util.converter.LocalDateStringConverter;
 
+import name.ulbricht.locale.explorer.AppIcons;
 import name.ulbricht.locale.explorer.export.TableExport;
 import name.ulbricht.locale.explorer.i18n.Messages;
 import name.ulbricht.locale.explorer.i18n.UiLanguage;
@@ -117,7 +119,7 @@ public final class MainController {
     ///
     /// @param state the application state
     /// @param store the preferences store
-    public MainController(AppState state, PreferencesStore store) {
+    public MainController(final AppState state, final PreferencesStore store) {
         this.state = state;
         this.store = store;
     }
@@ -125,8 +127,8 @@ public final class MainController {
     /// Removes all listeners registered on the application state.
     public void dispose() {
         disposeCategory();
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
@@ -142,164 +144,166 @@ public final class MainController {
 
     /// Names the toolbar inputs for screen readers; their visible labels are separate nodes.
     private void initAccessibleTexts() {
-        mainLocaleBox.setAccessibleText(resources.getString("toolbar.locale"));
-        addCompareBox.setAccessibleText(resources.getString("toolbar.compare.add"));
-        zoneBox.setAccessibleText(resources.getString("toolbar.zone"));
-        datePicker.setAccessibleText(resources.getString("toolbar.instant"));
-        timeField.setAccessibleText(resources.getString("toolbar.instant"));
+        this.mainLocaleBox.setAccessibleText(this.resources.getString("toolbar.locale"));
+        this.addCompareBox.setAccessibleText(this.resources.getString("toolbar.compare.add"));
+        this.zoneBox.setAccessibleText(this.resources.getString("toolbar.zone"));
+        this.datePicker.setAccessibleText(this.resources.getString("toolbar.instant"));
+        this.timeField.setAccessibleText(this.resources.getString("toolbar.instant"));
     }
 
     private void initSettings() {
-        languageBox.getItems().setAll(UiLanguage.values());
-        languageBox.setConverter(Controls.readOnly(UiLanguage::nativeName));
-        languageBox.setValue(state.getUiLanguage());
-        ChoiceHandler.install(languageBox, language -> {
-            if (language != null && language != state.getUiLanguage()) {
-                settingsButton.hide();
+        this.languageBox.getItems().setAll(UiLanguage.values());
+        this.languageBox.setConverter(Controls.readOnly(UiLanguage::nativeName));
+        this.languageBox.setValue(this.state.getUiLanguage());
+        ChoiceHandler.install(this.languageBox, language -> {
+            if (language != null && language != this.state.getUiLanguage()) {
+                this.settingsButton.hide();
                 // The whole view is rebuilt, so let the current event finish first.
-                Platform.runLater(() -> state.setUiLanguage(language));
+                Platform.runLater(() -> this.state.setUiLanguage(language));
             }
         });
 
-        themeBox.getItems().setAll(Theme.values());
-        themeBox.setConverter(Controls.readOnly(theme -> resources.getString(theme.messageKey())));
-        themeBox.setValue(state.getTheme());
-        ChoiceHandler.install(themeBox, theme -> {
+        this.themeBox.getItems().setAll(Theme.values());
+        this.themeBox.setConverter(Controls.readOnly(theme -> this.resources.getString(theme.messageKey())));
+        this.themeBox.setValue(this.state.getTheme());
+        ChoiceHandler.install(this.themeBox, theme -> {
             if (theme != null) {
-                state.setTheme(theme);
+                this.state.setTheme(theme);
             }
         });
 
-        Controls.integerSpinner(fontSizeSpinner, AppState.MIN_FONT_SIZE, AppState.MAX_FONT_SIZE, state.getFontSize());
-        fontSizeSpinner.valueProperty().subscribe(size -> {
+        Controls.integerSpinner(this.fontSizeSpinner, AppState.MIN_FONT_SIZE, AppState.MAX_FONT_SIZE,
+                this.state.getFontSize());
+        this.fontSizeSpinner.valueProperty().subscribe(size -> {
             if (size != null) {
-                state.setFontSize(size);
+                this.state.setFontSize(size);
             }
         });
     }
 
     private void initLocales() {
-        var converter = new LocaleConverter(state.getUiLanguage().locale());
+        final var converter = new LocaleConverter(this.state.getUiLanguage().locale());
 
-        mainLocaleBox.getItems().setAll(Locales.available());
-        mainLocaleBox.setConverter(converter);
-        mainLocaleBox.setValue(state.getMainLocale());
-        ChoiceHandler.install(mainLocaleBox, locale -> {
+        this.mainLocaleBox.getItems().setAll(Locales.available());
+        this.mainLocaleBox.setConverter(converter);
+        this.mainLocaleBox.setValue(this.state.getMainLocale());
+        ChoiceHandler.install(this.mainLocaleBox, locale -> {
             if (locale == null) {
-                mainLocaleBox.setValue(state.getMainLocale());
+                this.mainLocaleBox.setValue(this.state.getMainLocale());
             } else {
-                state.setMainLocale(locale);
+                this.state.setMainLocale(locale);
             }
         });
         // The main locale can also be changed in the Locale category.
-        subscriptions.add(state.mainLocaleProperty().subscribe(locale -> {
-            if (!locale.equals(mainLocaleBox.getValue())) {
-                mainLocaleBox.setValue(locale);
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe(locale -> {
+            if (!locale.equals(this.mainLocaleBox.getValue())) {
+                this.mainLocaleBox.setValue(locale);
             }
         }));
 
-        addCompareBox.getItems().setAll(Locales.available());
-        addCompareBox.setConverter(converter);
-        ChoiceHandler.install(addCompareBox, locale -> {
+        this.addCompareBox.getItems().setAll(Locales.available());
+        this.addCompareBox.setConverter(converter);
+        ChoiceHandler.install(this.addCompareBox, locale -> {
             if (locale == null) {
                 return;
             }
-            var compare = state.getCompareLocales();
-            if (!compare.contains(locale) && !locale.equals(state.getMainLocale())) {
+            final var compare = this.state.getCompareLocales();
+            if (!compare.contains(locale) && !locale.equals(this.state.getMainLocale())) {
                 compare.add(locale);
             }
-            Platform.runLater(() -> addCompareBox.getSelectionModel().clearSelection());
+            Platform.runLater(() -> this.addCompareBox.getSelectionModel().clearSelection());
         });
 
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateCompareChips));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateCompareChips));
         // Code shown for a column refers to its locale; after a locale change it may be gone.
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> showCode(null)));
-        subscriptions.add(state.getCompareLocales().subscribe(() -> showCode(null)));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> showCode(null)));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(() -> showCode(null)));
         updateCompareChips();
     }
 
     private void updateCompareChips() {
-        var displayLocale = state.getUiLanguage().locale();
-        compareChips.getChildren().setAll(state.getCompareLocales().stream()
+        final var displayLocale = this.state.getUiLanguage().locale();
+        this.compareChips.getChildren().setAll(this.state.getCompareLocales().stream()
                 .map(locale -> compareChip(locale, displayLocale))
                 .toList());
     }
 
-    private Node compareChip(Locale locale, Locale displayLocale) {
-        var chip = new Button(locale.toLanguageTag() + "  ✕");
+    private Node compareChip(final Locale locale, final Locale displayLocale) {
+        final var chip = new Button(locale.toLanguageTag() + "  ✕");
         chip.getStyleClass().add("locale-chip");
         chip.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        var removeText = Messages.format(resources, "toolbar.compare.remove", locale.getDisplayName(displayLocale));
+        final var removeText = Messages.format(this.resources, "toolbar.compare.remove",
+                locale.getDisplayName(displayLocale));
         chip.setTooltip(Controls.tooltip(removeText));
         chip.setAccessibleText(removeText);
-        chip.setOnAction(_ -> state.getCompareLocales().remove(locale));
+        chip.setOnAction(_ -> this.state.getCompareLocales().remove(locale));
         return chip;
     }
 
     private void initZone() {
-        zoneBox.getItems().setAll(ZoneId.getAvailableZoneIds().stream().sorted().toList());
-        zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        ChoiceHandler.install(zoneBox, text -> {
+        this.zoneBox.getItems().setAll(ZoneId.getAvailableZoneIds().stream().sorted().toList());
+        this.zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        ChoiceHandler.install(this.zoneBox, text -> {
             try {
-                state.setZone(ZoneId.of(text == null ? "" : text.strip()));
-                zoneBox.pseudoClassStateChanged(ERROR, false);
+                this.state.setZone(ZoneId.of(text == null ? "" : text.strip()));
+                this.zoneBox.pseudoClassStateChanged(ERROR, false);
             } catch (DateTimeException _) {
-                zoneBox.pseudoClassStateChanged(ERROR, true);
+                this.zoneBox.pseudoClassStateChanged(ERROR, true);
             }
         });
-        subscriptions.add(state.zoneProperty().subscribe(zone -> zoneBox.setValue(zone.getId())));
-        subscriptions.add(state.zoneProperty().subscribe((_, _) -> updateResolutionHint()));
+        this.subscriptions.add(this.state.zoneProperty().subscribe(zone -> this.zoneBox.setValue(zone.getId())));
+        this.subscriptions.add(this.state.zoneProperty().subscribe((_, _) -> updateResolutionHint()));
     }
 
     private void initDateTime() {
-        datePicker.setConverter(new LocalDateStringConverter(
+        this.datePicker.setConverter(new LocalDateStringConverter(
                 DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ISO_LOCAL_DATE));
-        datePicker.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.datePicker.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         // The calendar popup names months and weekdays in the default format locale.
-        Controls.applyScriptFont(datePicker, DateTimeFormatter.ofPattern("LLLL ccc")
+        Controls.applyScriptFont(this.datePicker, DateTimeFormatter.ofPattern("LLLL ccc")
                 .withLocale(Locale.getDefault(Locale.Category.FORMAT))
                 .format(LocalDate.now()));
-        datePicker.valueProperty().subscribe(date -> {
-            if (!updating && date != null) {
-                state.setDateTime(state.getDateTime().with(date));
+        this.datePicker.valueProperty().subscribe(date -> {
+            if (!this.updating && date != null) {
+                this.state.setDateTime(this.state.getDateTime().with(date));
             }
         });
 
-        timeField.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        timeField.setOnAction(_ -> commitTime());
-        timeField.focusedProperty().subscribe((_, focused) -> {
+        this.timeField.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.timeField.setOnAction(_ -> commitTime());
+        this.timeField.focusedProperty().subscribe((_, focused) -> {
             // Only an edited time is taken over when leaving the field; otherwise, in live mode, the
             // time shown when the field got the focus would be written back.
             if (focused) {
                 return;
             }
-            if (timeField.getText().equals(shownTime)) {
+            if (this.timeField.getText().equals(this.shownTime)) {
                 // back to the shown time: nothing to take over, but no error either
-                timeField.pseudoClassStateChanged(ERROR, false);
-                timeField.setTooltip(null);
+                this.timeField.pseudoClassStateChanged(ERROR, false);
+                this.timeField.setTooltip(null);
             } else {
                 commitTime();
             }
         });
 
-        liveCheck.setSelected(state.isLive());
-        liveCheck.selectedProperty().subscribe(state::setLive);
+        this.liveCheck.setSelected(this.state.isLive());
+        this.liveCheck.selectedProperty().subscribe(this.state::setLive);
 
-        subscriptions.add(state.dateTimeProperty().subscribe(this::showDateTime));
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe(this::showDateTime));
     }
 
-    private void showDateTime(LocalDateTime dateTime) {
-        updating = true;
+    private void showDateTime(final LocalDateTime dateTime) {
+        this.updating = true;
         try {
-            datePicker.setValue(dateTime.toLocalDate());
-            if (!timeField.isFocused()) {
-                shownTime = dateTime.toLocalTime().format(TIME_FORMAT);
-                timeField.setText(shownTime);
-                timeField.pseudoClassStateChanged(ERROR, false);
-                timeField.setTooltip(null);
+            this.datePicker.setValue(dateTime.toLocalDate());
+            if (!this.timeField.isFocused()) {
+                this.shownTime = dateTime.toLocalTime().format(TIME_FORMAT);
+                this.timeField.setText(this.shownTime);
+                this.timeField.pseudoClassStateChanged(ERROR, false);
+                this.timeField.setTooltip(null);
             }
         } finally {
-            updating = false;
+            this.updating = false;
         }
         updateResolutionHint();
     }
@@ -308,129 +312,131 @@ public final class MainController {
         try {
             // whole seconds, like "Now" and live mode; shown in the same format, also while the
             // field keeps the focus
-            var time = LocalTime.parse(timeField.getText().strip()).truncatedTo(ChronoUnit.SECONDS);
-            shownTime = time.format(TIME_FORMAT);
-            if (!timeField.getText().equals(shownTime)) {
-                timeField.setText(shownTime);
+            final var time = LocalTime.parse(this.timeField.getText().strip()).truncatedTo(ChronoUnit.SECONDS);
+            this.shownTime = time.format(TIME_FORMAT);
+            if (!this.timeField.getText().equals(this.shownTime)) {
+                this.timeField.setText(this.shownTime);
                 // setText puts the caret at the start; keep editing at the end
-                timeField.end();
+                this.timeField.end();
             }
-            timeField.pseudoClassStateChanged(ERROR, false);
-            timeField.setTooltip(null);
-            LocalDate date = state.getDateTime().toLocalDate();
-            state.setDateTime(LocalDateTime.of(date, time));
+            this.timeField.pseudoClassStateChanged(ERROR, false);
+            this.timeField.setTooltip(null);
+            final var date = this.state.getDateTime().toLocalDate();
+            this.state.setDateTime(LocalDateTime.of(date, time));
         } catch (DateTimeParseException _) {
-            timeField.pseudoClassStateChanged(ERROR, true);
-            timeField.setTooltip(Controls.tooltip(resources.getString("toolbar.time.invalid")));
+            this.timeField.pseudoClassStateChanged(ERROR, true);
+            this.timeField.setTooltip(Controls.tooltip(this.resources.getString("toolbar.time.invalid")));
         }
     }
 
     @FXML
     private void onNow() {
-        state.setDateTime(LocalDateTime.now(state.getZone()).truncatedTo(ChronoUnit.SECONDS));
+        this.state.setDateTime(LocalDateTime.now(this.state.getZone()).truncatedTo(ChronoUnit.SECONDS));
     }
 
     private void updateResolutionHint() {
-        var resolution = state.resolution();
-        var text = switch (resolution.kind()) {
+        final var resolution = this.state.resolution();
+        final var text = switch (resolution.kind()) {
             case NORMAL -> "";
-            case GAP -> Messages.format(resources, "hint.gap",
+            case GAP -> Messages.format(this.resources, "hint.gap",
                     resolution.resolved().toLocalTime().format(TIME_FORMAT) + " (" + resolution.offset().getId() + ")");
-            case OVERLAP -> Messages.format(resources, "hint.overlap", resolution.offset().getId());
+            case OVERLAP -> Messages.format(this.resources, "hint.overlap", resolution.offset().getId());
         };
-        resolutionHint.setText(text);
-        resolutionHint.setVisible(!text.isEmpty());
-        resolutionHint.setManaged(!text.isEmpty());
+        this.resolutionHint.setText(text);
+        this.resolutionHint.setVisible(!text.isEmpty());
+        this.resolutionHint.setManaged(!text.isEmpty());
     }
 
     private void initCategories() {
-        categoryList.getItems().setAll(Category.values());
-        categoryList.setCellFactory(_ -> new ListCell<>() {
+        this.categoryList.getItems().setAll(Category.values());
+        this.categoryList.setCellFactory(_ -> new ListCell<>() {
             @Override
-            protected void updateItem(Category category, boolean empty) {
+            protected void updateItem(final Category category, final boolean empty) {
                 super.updateItem(category, empty);
-                setText(empty || category == null ? null : resources.getString(category.messageKey()));
+                setText(empty || category == null ? null
+                        : MainController.this.resources.getString(category.messageKey()));
             }
         });
-        categoryList.getSelectionModel().selectedItemProperty().subscribe(category -> {
+        this.categoryList.getSelectionModel().selectedItemProperty().subscribe(category -> {
             if (category != null) {
-                state.setCategory(category);
+                this.state.setCategory(category);
                 showCategory(category);
             }
         });
-        categoryList.getSelectionModel().select(state.getCategory());
+        this.categoryList.getSelectionModel().select(this.state.getCategory());
     }
 
-    private void showCategory(Category category) {
+    private void showCategory(final Category category) {
         disposeCategory();
         showCode(null);
-        var context = new CategoryContext(state, store, resources, this::showCode);
-        var view = CategoryViews.load(category, context);
+        final var context = new CategoryContext(this.state, this.store, this.resources, this::showCode);
+        final var view = CategoryViews.load(category, context);
         if (view.isPresent()) {
-            categoryController = view.get().controller();
-            categoryHost.getChildren().setAll(view.get().node());
+            this.categoryController = view.get().controller();
+            this.categoryHost.getChildren().setAll(view.get().node());
             if (view.get().node().lookup(".category-tabs") instanceof TabPane tabs) {
                 tabs.getSelectionModel().selectedItemProperty().subscribe((_, _) -> showCode(null));
             }
         } else {
-            var title = new Label(resources.getString(category.messageKey()));
+            final var title = new Label(this.resources.getString(category.messageKey()));
             title.getStyleClass().add("category-title");
-            var text = new Label(resources.getString("category.placeholder"));
+            final var text = new Label(this.resources.getString("category.placeholder"));
             text.setWrapText(true);
-            var placeholder = new VBox(title, text);
+            final var placeholder = new VBox(title, text);
             placeholder.getStyleClass().add("category-placeholder");
-            categoryHost.getChildren().setAll(placeholder);
+            this.categoryHost.getChildren().setAll(placeholder);
         }
     }
 
     private void disposeCategory() {
-        if (categoryController != null) {
-            categoryController.dispose();
-            categoryController = null;
+        if (this.categoryController != null) {
+            this.categoryController.dispose();
+            this.categoryController = null;
         }
     }
 
-    private void showCode(String code) {
+    private void showCode(final String code) {
         // Java code is always left to right; the hint follows the UI language.
-        var text = code == null ? resources.getString("code.none") : code;
-        if (text.equals(codeArea.getText())) {
+        final var text = code == null ? this.resources.getString("code.none") : code;
+        if (text.equals(this.codeArea.getText())) {
             // keep the scroll position when the same code is sent again, as in live mode
             return;
         }
-        codeArea.setNodeOrientation(code == null ? NodeOrientation.INHERIT : NodeOrientation.LEFT_TO_RIGHT);
-        codeArea.setText(text);
+        this.codeArea.setNodeOrientation(code == null ? NodeOrientation.INHERIT : NodeOrientation.LEFT_TO_RIGHT);
+        this.codeArea.setText(text);
     }
 
     private void initStatusBar() {
-        javaLabel.setText(Messages.format(resources, "status.java", Runtime.version().toString()));
-        javafxLabel.setText(Messages.format(resources, "status.javafx",
+        this.javaLabel.setText(Messages.format(this.resources, "status.java", Runtime.version().toString()));
+        this.javafxLabel.setText(Messages.format(this.resources, "status.javafx",
                 System.getProperty("javafx.runtime.version", "?")));
-        tzdataLabel.setText(Messages.format(resources, "status.tzdata",
+        this.tzdataLabel.setText(Messages.format(this.resources, "status.tzdata",
                 ZoneRulesProvider.getVersions("UTC").lastKey()));
-        localesLabel.setText(Messages.format(resources, "status.locales", Locales.available().size()));
-        for (var label : List.of(javaLabel, javafxLabel, tzdataLabel)) {
+        this.localesLabel.setText(Messages.format(this.resources, "status.locales", Locales.available().size()));
+        for (final var label : List.of(this.javaLabel, this.javafxLabel, this.tzdataLabel)) {
             label.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         }
     }
 
     @FXML
     private void onAbout() {
-        var alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(resources.getString("about.title"));
-        alert.setHeaderText(resources.getString("app.title"));
-        alert.setContentText(String.join("\n", resources.getString("about.text"), "",
-                javaLabel.getText(), javafxLabel.getText(), tzdataLabel.getText()));
+        final var alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(this.resources.getString("about.title"));
+        alert.setHeaderText(this.resources.getString("app.title"));
+        alert.setContentText(String.join("\n", this.resources.getString("about.text"), "",
+                this.javaLabel.getText(), this.javafxLabel.getText(), this.tzdataLabel.getText()));
         showDialog(alert);
     }
 
-    /// Shows a dialog with the theme, font size and text direction of the main window.
-    private void showDialog(Alert alert) {
-        var scene = categoryHost.getScene();
+    /// Shows a dialog with the icon, theme, font size and text direction of the main window.
+    private void showDialog(final Alert alert) {
+        final var scene = this.categoryHost.getScene();
         alert.initOwner(scene.getWindow());
-        var pane = alert.getDialogPane();
+        final var pane = alert.getDialogPane();
         pane.getStylesheets().setAll(scene.getStylesheets());
         pane.setStyle(scene.getRoot().getStyle());
         pane.setNodeOrientation(scene.getRoot().getNodeOrientation());
+        AppIcons.apply((Stage) pane.getScene().getWindow());
         alert.showAndWait();
     }
 
@@ -440,7 +446,7 @@ public final class MainController {
     private void onCopyMarkdown() {
         exportTables().ifPresent(export -> {
             Controls.copyToClipboard(TableExport.markdown(export.title(), export.tables()));
-            showStatus(resources.getString("export.copied"));
+            showStatus(this.resources.getString("export.copied"));
         });
     }
 
@@ -460,42 +466,44 @@ public final class MainController {
     }
 
     private java.util.Optional<Export> exportTables() {
-        var view = categoryHost.getChildren().isEmpty() ? null : categoryHost.getChildren().getFirst();
-        var result = view == null ? java.util.Optional.<VisibleTables.Result>empty() : VisibleTables.read(view);
+        final var view = this.categoryHost.getChildren().isEmpty() ? null : this.categoryHost.getChildren().getFirst();
+        final var result = view == null ? java.util.Optional.<VisibleTables.Result>empty() : VisibleTables.read(view);
         if (result.isEmpty()) {
-            showStatus(resources.getString("export.noTable"));
+            showStatus(this.resources.getString("export.noTable"));
             return java.util.Optional.empty();
         }
-        var category = resources.getString(state.getCategory().messageKey());
-        var tab = result.get().tabTitle();
-        var title = tab.isEmpty() ? category : category + " · " + tab;
-        var fileName = (state.getCategory().id() + (tab.isEmpty() ? "" : "-" + tab))
+        final var category = this.resources.getString(this.state.getCategory().messageKey());
+        final var tab = result.get().tabTitle();
+        final var title = tab.isEmpty() ? category : category + " · " + tab;
+        final var fileName = (this.state.getCategory().id() + (tab.isEmpty() ? "" : "-" + tab))
                 .replaceAll("[^\\p{L}\\p{N}._-]+", "-").toLowerCase(Locale.ROOT);
         return java.util.Optional.of(new Export(title, fileName, result.get().tables()));
     }
 
-    private void save(Export export, String extension, String filterKey, String content) {
-        var chooser = new FileChooser();
+    private void save(final Export export, final String extension, final String filterKey, final String content) {
+        final var chooser = new FileChooser();
         chooser.setInitialFileName(export.fileName() + "." + extension);
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(resources.getString(filterKey), "*." + extension));
-        var file = chooser.showSaveDialog(categoryHost.getScene().getWindow());
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter(this.resources.getString(filterKey), "*." + extension));
+        final var file = chooser.showSaveDialog(this.categoryHost.getScene().getWindow());
         if (file == null) {
             return;
         }
         try {
             Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-            showStatus(Messages.format(resources, "export.saved", file.getName()));
-        } catch (IOException e) {
-            showDialog(new Alert(Alert.AlertType.ERROR, Messages.format(resources, "export.failed", e.getMessage())));
+            showStatus(Messages.format(this.resources, "export.saved", file.getName()));
+        } catch (final IOException e) {
+            showDialog(new Alert(Alert.AlertType.ERROR, Messages.format(this.resources, "export.failed",
+                    e.getMessage())));
         }
     }
 
-    private void showStatus(String message) {
-        statusMessage.setText(message);
-        var clear = new PauseTransition(Duration.seconds(6));
+    private void showStatus(final String message) {
+        this.statusMessage.setText(message);
+        final var clear = new PauseTransition(Duration.seconds(6));
         clear.setOnFinished(_ -> {
-            if (message.equals(statusMessage.getText())) {
-                statusMessage.setText("");
+            if (message.equals(this.statusMessage.getText())) {
+                this.statusMessage.setText("");
             }
         });
         clear.play();

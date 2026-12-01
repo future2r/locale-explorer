@@ -22,7 +22,7 @@ class CurrenciesTest {
 
     @Test
     void formatsWithLocaleCurrency() {
-        var rows = Currencies.formatRows(AMOUNT, null, null);
+        final var rows = Currencies.formatRows(AMOUNT, null, null);
         assertEquals("-1.234,57 €", value(rows, "currency.format.standard", DE));
         assertEquals("($1,234.57)", value(rows, "currency.format.accounting", US));
         assertEquals("-1.234,57 EUR", value(rows, "currency.format.isoCode", DE));
@@ -32,12 +32,12 @@ class CurrenciesTest {
     @Test
     void fixedCurrencyAndDigits() {
         // setCurrency keeps the two fraction digits of the euro format.
-        var yen = Currencies.formatRows(AMOUNT, Currency.getInstance("JPY"), null);
+        final var yen = Currencies.formatRows(AMOUNT, Currency.getInstance("JPY"), null);
         assertEquals("-1.234,57 ¥", value(yen, "currency.format.standard", DE));
-        var yenDigits = Currencies.formatRows(AMOUNT, Currency.getInstance("JPY"), Currencies.CURRENCY_DIGITS);
+        final var yenDigits = Currencies.formatRows(AMOUNT, Currency.getInstance("JPY"), Currencies.CURRENCY_DIGITS);
         assertEquals("-1.235 ¥", value(yenDigits, "currency.format.standard", DE));
 
-        var fourDigits = Currencies.formatRows(AMOUNT, Currency.getInstance("USD"), 4);
+        final var fourDigits = Currencies.formatRows(AMOUNT, Currency.getInstance("USD"), 4);
         assertEquals("-$1,234.5670", value(fourDigits, "currency.format.standard", US));
         // Java does not apply the CLDR currency spacing, so there is no space after the code.
         assertEquals("-USD1,234.5670", value(fourDigits, "currency.format.isoCode", US));
@@ -45,7 +45,7 @@ class CurrenciesTest {
 
     @Test
     void localeWithoutCountryHasNoCurrency() {
-        var rows = Currencies.localeCurrencyRows(Locale.GERMAN);
+        final var rows = Currencies.localeCurrencyRows(Locale.GERMAN);
         assertThrows(IllegalArgumentException.class, () -> value(rows, "currency.locale.code", Locale.GERMAN));
         assertEquals("XXX", value(Currencies.formatRows(AMOUNT, null, null), "currency.format.used", Locale.GERMAN));
         assertEquals("Euro", value(rows, "currency.locale.nameUi", DE));
@@ -55,14 +55,14 @@ class CurrenciesTest {
 
     @Test
     void symbolsDifferBetweenEnglishVariants() {
-        var usd = Currencies.symbolRows(List.of("USD")).getFirst();
+        final var usd = Currencies.symbolRows(List.of("USD")).getFirst();
         assertEquals("$", usd.value().apply(US));
         assertEquals("US$", usd.value().apply(Locale.forLanguageTag("en-CA")));
         assertFalse(usd.highlight().test(US));
         assertTrue(Currencies.all().size() > 200);
     }
 
-    private static String value(List<LocaleProperty> rows, String key, Locale locale) {
+    private static String value(final List<LocaleProperty> rows, final String key, final Locale locale) {
         return rows.stream().filter(row -> row.labelKey().equals(key)).findFirst().orElseThrow().value().apply(locale);
     }
 }

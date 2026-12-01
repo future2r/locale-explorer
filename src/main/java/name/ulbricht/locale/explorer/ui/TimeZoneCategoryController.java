@@ -106,81 +106,82 @@ public final class TimeZoneCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public TimeZoneCategoryController(CategoryContext context) {
+    public TimeZoneCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
-        this.uiLocale = state.getUiLanguage().locale();
+        this.uiLocale = this.state.getUiLanguage().locale();
         this.worldZones = new ArrayList<>(context.store().loadWorldZones(
                 DEFAULT_WORLD_ZONES.stream().map(ZoneId::of).toList()));
     }
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        names = new LocaleTable(namesTable, resources.getString("zone.pattern"), context);
-        world = new LocaleTable(worldTable, resources.getString("zone.world.zone"), context);
-        var property = resources.getString("common.property");
-        var value = resources.getString("common.value");
-        rules = new FactTable(rulesTable, property, value, context);
-        transitions = new FactTable(transitionsTable, resources.getString("zone.transition"), value, context);
-        resolution = new FactTable(resolutionTable, property, value, context);
+        this.names = new LocaleTable(this.namesTable, this.resources.getString("zone.pattern"), this.context);
+        this.world = new LocaleTable(this.worldTable, this.resources.getString("zone.world.zone"), this.context);
+        final var property = this.resources.getString("common.property");
+        final var value = this.resources.getString("common.value");
+        this.rules = new FactTable(this.rulesTable, property, value, this.context);
+        this.transitions = new FactTable(this.transitionsTable, this.resources.getString("zone.transition"), value,
+                this.context);
+        this.resolution = new FactTable(this.resolutionTable, property, value, this.context);
 
-        zoneBox.getItems().setAll(zoneIds);
-        zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        ChoiceHandler.install(zoneBox, text -> {
+        this.zoneBox.getItems().setAll(this.zoneIds);
+        this.zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        ChoiceHandler.install(this.zoneBox, text -> {
             try {
                 setZone(ZoneId.of(text == null ? "" : text.strip()));
-                zoneBox.pseudoClassStateChanged(ERROR, false);
+                this.zoneBox.pseudoClassStateChanged(ERROR, false);
             } catch (DateTimeException _) {
-                zoneBox.pseudoClassStateChanged(ERROR, true);
+                this.zoneBox.pseudoClassStateChanged(ERROR, true);
             }
         });
-        addZoneBox.getItems().setAll(zoneIds);
-        addZoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.addZoneBox.getItems().setAll(this.zoneIds);
+        this.addZoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
 
-        localDateTimeBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        localDateTimeBox.getStyleClass().add("mono");
-        localDateTimeSuggestions = SuggestionBox.install(localDateTimeBox, context, "zone.localDateTime",
-                List.of(), _ -> updateResolution(localDateTimeSuggestions.isUserCommit()));
+        this.localDateTimeBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.localDateTimeBox.getStyleClass().add("mono");
+        this.localDateTimeSuggestions = SuggestionBox.install(this.localDateTimeBox, this.context, "zone.localDateTime",
+                List.of(), _ -> updateResolution(this.localDateTimeSuggestions.isUserCommit()));
 
         initAllZones();
 
         // The toolbar zone also moves the instant, so even the same zone needs new instant values.
-        subscriptions.add(state.zoneProperty().subscribe(toolbarZone -> {
-            if (toolbarZone.equals(zone)) {
+        this.subscriptions.add(this.state.zoneProperty().subscribe(toolbarZone -> {
+            if (toolbarZone.equals(this.zone)) {
                 updateInstantDependent();
             } else {
                 setZone(toolbarZone);
             }
         }));
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
-        subscriptions.add(state.dateTimeProperty().subscribe((_, _) -> updateDateTimeDependent()));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe((_, _) -> updateDateTimeDependent()));
         updateLocales();
     }
 
     private Instant instant() {
-        return state.resolution().resolved().toInstant();
+        return this.state.resolution().resolved().toInstant();
     }
 
-    private void setZone(ZoneId newZone) {
+    private void setZone(final ZoneId newZone) {
         // setting the zone box calls back with the same zone
-        if (newZone.equals(zone)) {
+        if (newZone.equals(this.zone)) {
             return;
         }
-        zone = newZone;
+        this.zone = newZone;
         updateZoneDependent();
     }
 
     /// Shows a zone chosen with a button or a double click; the same zone is rebuilt too.
-    private void showZone(ZoneId chosenZone) {
-        if (chosenZone.equals(zone)) {
+    private void showZone(final ZoneId chosenZone) {
+        if (chosenZone.equals(this.zone)) {
             updateZoneDependent();
         } else {
             setZone(chosenZone);
@@ -191,25 +192,25 @@ public final class TimeZoneCategoryController implements CategoryController {
     /// the gap and overlap suggestions, and everything that depends on the instant.
     private void updateZoneDependent() {
         // also replaces an invalid text left in the zone box
-        zoneBox.setValue(zone.getId());
-        zoneBox.pseudoClassStateChanged(ERROR, false);
-        zoneYear = state.getDateTime().getYear();
-        names.setRows(TimeZones.nameRows(zone, zoneYear));
+        this.zoneBox.setValue(this.zone.getId());
+        this.zoneBox.pseudoClassStateChanged(ERROR, false);
+        this.zoneYear = this.state.getDateTime().getYear();
+        this.names.setRows(TimeZones.nameRows(this.zone, this.zoneYear));
         updateInstantDependent();
 
-        var suggestions = new ArrayList<Suggestion>();
-        for (var example : TimeZones.examples(zone, instant())) {
+        final var suggestions = new ArrayList<Suggestion>();
+        for (final var example : TimeZones.examples(this.zone, instant())) {
             suggestions.add(new Suggestion(example.dateTime().toString(),
                     example.gap() ? "suggest.zone.gap" : "suggest.zone.overlap"));
         }
-        var normal = state.getDateTime().truncatedTo(ChronoUnit.MINUTES).toString();
+        final var normal = this.state.getDateTime().truncatedTo(ChronoUnit.MINUTES).toString();
         suggestions.add(new Suggestion(normal, "suggest.zone.toolbar"));
-        localDateTimeSuggestions.setSuggestions(suggestions);
-        localDateTimeSuggestions.setValue(suggestions.getFirst().value());
+        this.localDateTimeSuggestions.setSuggestions(suggestions);
+        this.localDateTimeSuggestions.setValue(suggestions.getFirst().value());
     }
 
     private void updateDateTimeDependent() {
-        if (zone != null && state.getDateTime().getYear() != zoneYear) {
+        if (this.zone != null && this.state.getDateTime().getYear() != this.zoneYear) {
             updateZoneDependent();
         } else {
             updateInstantDependent();
@@ -217,28 +218,28 @@ public final class TimeZoneCategoryController implements CategoryController {
     }
 
     private void updateInstantDependent() {
-        if (zone == null) {
+        if (this.zone == null) {
             return;
         }
-        rules.setFacts(TimeZones.ruleFacts(zone, instant()));
-        transitions.setFacts(TimeZones.transitionFacts(zone, instant(), 6));
-        world.setRows(TimeZones.worldClockRows(worldZones, instant()));
+        this.rules.setFacts(TimeZones.ruleFacts(this.zone, instant()));
+        this.transitions.setFacts(TimeZones.transitionFacts(this.zone, instant(), 6));
+        this.world.setRows(TimeZones.worldClockRows(this.worldZones, instant()));
         // offsets in "All zones" depend on the instant, the filters on the instant and the year
-        allTable.refresh();
-        if (state.getDateTime().getYear() != filterYear || unusualCheck.isSelected()) {
+        this.allTable.refresh();
+        if (this.state.getDateTime().getYear() != this.filterYear || this.unusualCheck.isSelected()) {
             updateFilter();
         }
     }
 
     private void updateLocales() {
-        var locales = state.columnLocales();
-        names.setLocales(locales);
-        world.setLocales(locales);
+        final var locales = this.state.columnLocales();
+        this.names.setLocales(locales);
+        this.world.setLocales(locales);
     }
 
     @FXML
     private void onUseToolbarZone() {
-        showZone(state.getZone());
+        showZone(this.state.getZone());
     }
 
     // --- World clock -------------------------------------------------------------------------
@@ -246,96 +247,98 @@ public final class TimeZoneCategoryController implements CategoryController {
     @FXML
     private void onAddWorldZone() {
         try {
-            addWorldZone(ZoneId.of(addZoneBox.getValue() == null ? "" : addZoneBox.getValue().strip()));
-            addZoneBox.pseudoClassStateChanged(ERROR, false);
+            addWorldZone(ZoneId.of(this.addZoneBox.getValue() == null ? "" : this.addZoneBox.getValue().strip()));
+            this.addZoneBox.pseudoClassStateChanged(ERROR, false);
         } catch (DateTimeException _) {
-            addZoneBox.pseudoClassStateChanged(ERROR, true);
+            this.addZoneBox.pseudoClassStateChanged(ERROR, true);
         }
     }
 
     @FXML
     private void onRemoveWorldZone() {
         // only a selected row: the focus alone is set on the first row whenever rows are set
-        var selected = worldTable.getSelectionModel().getSelectedCells();
-        var row = selected.isEmpty() ? -1 : selected.getFirst().getRow();
-        if (row >= 0 && row < worldZones.size()) {
-            worldZones.remove(row);
-            context.store().saveWorldZones(worldZones);
+        final var selected = this.worldTable.getSelectionModel().getSelectedCells();
+        final var row = selected.isEmpty() ? -1 : selected.getFirst().getRow();
+        if (row >= 0 && row < this.worldZones.size()) {
+            this.worldZones.remove(row);
+            this.context.store().saveWorldZones(this.worldZones);
             updateInstantDependent();
         }
     }
 
-    private void addWorldZone(ZoneId zoneId) {
-        if (!worldZones.contains(zoneId)) {
-            worldZones.add(zoneId);
-            context.store().saveWorldZones(worldZones);
+    private void addWorldZone(final ZoneId zoneId) {
+        if (!this.worldZones.contains(zoneId)) {
+            this.worldZones.add(zoneId);
+            this.context.store().saveWorldZones(this.worldZones);
             updateInstantDependent();
         }
     }
 
     // --- Gap and overlap ---------------------------------------------------------------------
 
-    private void updateResolution(boolean fromUser) {
-        var text = localDateTimeBox.getValue() == null ? "" : localDateTimeBox.getValue().strip();
+    private void updateResolution(final boolean fromUser) {
+        final var text = this.localDateTimeBox.getValue() == null ? "" : this.localDateTimeBox.getValue().strip();
         try {
-            var dateTime = LocalDateTime.parse(text);
-            resolution.setFacts(TimeZones.resolutionFacts(dateTime, zone));
-            showError(gapError, null);
+            final var dateTime = LocalDateTime.parse(text);
+            this.resolution.setFacts(TimeZones.resolutionFacts(dateTime, this.zone));
+            showError(this.gapError, null);
             if (fromUser) {
-                localDateTimeSuggestions.remember(text);
+                this.localDateTimeSuggestions.remember(text);
             }
-        } catch (DateTimeParseException e) {
-            resolution.setFacts(List.of());
-            showError(gapError, Messages.format(resources, "zone.gap.invalid", e.getMessage()));
+        } catch (final DateTimeParseException e) {
+            this.resolution.setFacts(List.of());
+            showError(this.gapError, Messages.format(this.resources, "zone.gap.invalid", e.getMessage()));
         }
     }
 
     // --- All zones ---------------------------------------------------------------------------
 
     private void initAllZones() {
-        all = new FilterTable<>(allTable, zoneIds.stream().map(ZoneId::of).toList(), filterField, countLabel, context);
-        allTable.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        allIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getId()));
-        allOffsetColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+        this.all = new FilterTable<>(this.allTable, this.zoneIds.stream().map(ZoneId::of).toList(), this.filterField,
+                this.countLabel, this.context);
+        this.allTable.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.allIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getId()));
+        this.allOffsetColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 features.getValue().getRules().getOffset(instant()).getId()));
-        allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                TimeZones.displayName(features.getValue(), uiLocale)));
-        allDstColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                TimeZones.hasDaylightSaving(features.getValue(), state.getDateTime().getYear()) ? "✓" : ""));
-        allShortIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(TimeZones.shortIds(features.getValue())));
+        this.allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                TimeZones.displayName(features.getValue(), this.uiLocale)));
+        this.allDstColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                TimeZones.hasDaylightSaving(features.getValue(), this.state.getDateTime().getYear()) ? "✓" : ""));
+        this.allShortIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                TimeZones.shortIds(features.getValue())));
 
-        all.onDoubleClick(this::showZone);
+        this.all.onDoubleClick(this::showZone);
 
-        filterField.textProperty().subscribe((_, _) -> updateFilter());
-        unusualCheck.selectedProperty().subscribe((_, _) -> updateFilter());
-        dstCheck.selectedProperty().subscribe((_, _) -> updateFilter());
-        shortIdCheck.selectedProperty().subscribe((_, _) -> updateFilter());
+        this.filterField.textProperty().subscribe((_, _) -> updateFilter());
+        this.unusualCheck.selectedProperty().subscribe((_, _) -> updateFilter());
+        this.dstCheck.selectedProperty().subscribe((_, _) -> updateFilter());
+        this.shortIdCheck.selectedProperty().subscribe((_, _) -> updateFilter());
         updateFilter();
     }
 
     private void updateFilter() {
-        var query = all.query();
-        var now = instant();
-        var year = state.getDateTime().getYear();
-        filterYear = year;
+        final var query = this.all.query();
+        final var now = instant();
+        final var year = this.state.getDateTime().getYear();
+        this.filterYear = year;
         Predicate<ZoneId> predicate = zoneId -> query.isEmpty()
                 || zoneId.getId().toLowerCase(Locale.ROOT).contains(query)
-                || TimeZones.displayName(zoneId, uiLocale).toLowerCase(uiLocale).contains(query);
-        if (unusualCheck.isSelected()) {
+                || TimeZones.displayName(zoneId, this.uiLocale).toLowerCase(this.uiLocale).contains(query);
+        if (this.unusualCheck.isSelected()) {
             predicate = predicate.and(zoneId -> TimeZones.isUnusual(zoneId.getRules().getOffset(now)));
         }
-        if (dstCheck.isSelected()) {
+        if (this.dstCheck.isSelected()) {
             predicate = predicate.and(zoneId -> TimeZones.hasDaylightSaving(zoneId, year));
         }
-        if (shortIdCheck.isSelected()) {
+        if (this.shortIdCheck.isSelected()) {
             predicate = predicate.and(zoneId -> !TimeZones.shortIds(zoneId).isEmpty());
         }
-        all.filter(predicate);
+        this.all.filter(predicate);
     }
 
     @FXML
     private void onAllUseZone() {
-        var selected = allTable.getSelectionModel().getSelectedItem();
+        final var selected = this.allTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
             showZone(selected);
         }
@@ -343,7 +346,7 @@ public final class TimeZoneCategoryController implements CategoryController {
 
     @FXML
     private void onAllAddWorld() {
-        var selected = allTable.getSelectionModel().getSelectedItem();
+        final var selected = this.allTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
             addWorldZone(selected);
         }

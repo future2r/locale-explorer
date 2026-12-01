@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.fxml.FXML;
@@ -127,7 +128,7 @@ public final class NumbersCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public NumbersCategoryController(CategoryContext context) {
+    public NumbersCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
@@ -135,118 +136,122 @@ public final class NumbersCategoryController implements CategoryController {
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        var format = resources.getString("number.format");
-        formats = table(formatsTable, format);
-        symbols = table(symbolsTable, resources.getString("number.symbol"));
-        patterns = table(patternsTable, resources.getString("number.pattern"));
-        compact = table(compactTable, resources.getString("number.value"));
-        numbering = table(numberingTable, resources.getString("number.numbering"));
-        parsing = table(parseTable, format);
+        final var format = this.resources.getString("number.format");
+        this.formats = table(this.formatsTable, format);
+        this.symbols = table(this.symbolsTable, this.resources.getString("number.symbol"));
+        this.patterns = table(this.patternsTable, this.resources.getString("number.pattern"));
+        this.compact = table(this.compactTable, this.resources.getString("number.value"));
+        this.numbering = table(this.numberingTable, this.resources.getString("number.numbering"));
+        this.parsing = table(this.parseTable, format);
 
-        visualizeCheck.selectedProperty().subscribe(selected -> tables.forEach(t -> t.setVisualizeSpecialCharacters(selected)));
+        this.visualizeCheck.selectedProperty()
+                .subscribe(selected -> this.tables.forEach(t -> t.setVisualizeSpecialCharacters(selected)));
 
         initFormats();
-        symbols.setRows(NumberFormats.symbolRows());
+        this.symbols.setRows(NumberFormats.symbolRows());
         initPatterns();
         initCompact();
         initParsing();
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
         updateLocales();
     }
 
-    private LocaleTable table(TableView<LocaleProperty> view, String header) {
-        var table = new LocaleTable(view, header, context);
-        tables.add(table);
+    private LocaleTable table(final TableView<LocaleProperty> view, final String header) {
+        final var table = new LocaleTable(view, header, this.context);
+        this.tables.add(table);
         return table;
     }
 
     private void updateLocales() {
-        var locales = state.columnLocales();
-        tables.forEach(table -> table.setLocales(locales));
+        final var locales = this.state.columnLocales();
+        this.tables.forEach(table -> table.setLocales(locales));
     }
 
     // --- Formats -----------------------------------------------------------------------------
 
     private void initFormats() {
-        valueBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        valueBox.getStyleClass().add("mono");
-        valueSuggestions = SuggestionBox.install(valueBox, context, "number.value", VALUE_SUGGESTIONS, text -> {
-            try {
-                value = NumberOptions.parseValue(text);
-                showError(valueError, null);
-                valueSuggestions.remember(text.strip());
-                updateValueDependent();
-            } catch (NumberFormatException _) {
-                showError(valueError, Messages.format(resources, "common.number.invalid", text));
-            }
-        });
-        valueSuggestions.setValue(DEFAULT_VALUE);
+        this.valueBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.valueBox.getStyleClass().add("mono");
+        this.valueSuggestions = SuggestionBox.install(this.valueBox, this.context, "number.value",
+                VALUE_SUGGESTIONS, text -> {
+                    try {
+                        this.value = NumberOptions.parseValue(text);
+                        showError(this.valueError, null);
+                        this.valueSuggestions.remember(text.strip());
+                        updateValueDependent();
+                    } catch (NumberFormatException _) {
+                        showError(this.valueError, Messages.format(this.resources, "common.number.invalid", text));
+                    }
+                });
+        this.valueSuggestions.setValue(DEFAULT_VALUE);
 
-        var defaults = NumberOptions.DEFAULT;
-        Controls.integerSpinner(minIntegerSpinner, 1, 20, defaults.minimumIntegerDigits());
-        Controls.integerSpinner(minFractionSpinner, 0, 20, defaults.minimumFractionDigits());
-        Controls.integerSpinner(maxFractionSpinner, 0, 20, defaults.maximumFractionDigits());
-        roundingBox.getItems().setAll(RoundingMode.values());
-        roundingBox.setValue(defaults.roundingMode());
-        for (var spinner : List.of(minIntegerSpinner, minFractionSpinner, maxFractionSpinner)) {
+        final var defaults = NumberOptions.DEFAULT;
+        Controls.integerSpinner(this.minIntegerSpinner, 1, 20, defaults.minimumIntegerDigits());
+        Controls.integerSpinner(this.minFractionSpinner, 0, 20, defaults.minimumFractionDigits());
+        Controls.integerSpinner(this.maxFractionSpinner, 0, 20, defaults.maximumFractionDigits());
+        this.roundingBox.getItems().setAll(RoundingMode.values());
+        this.roundingBox.setValue(defaults.roundingMode());
+        for (final var spinner : List.of(this.minIntegerSpinner, this.minFractionSpinner, this.maxFractionSpinner)) {
             spinner.setEditable(true);
             spinner.valueProperty().subscribe((_, _) -> updateFormats());
         }
-        roundingBox.setOnAction(_ -> updateFormats());
-        groupingCheck.setOnAction(_ -> updateFormats());
+        this.roundingBox.setOnAction(_ -> updateFormats());
+        this.groupingCheck.setOnAction(_ -> updateFormats());
         updateValueDependent();
     }
 
     private NumberOptions options() {
-        return new NumberOptions(minIntegerSpinner.getValue(), minFractionSpinner.getValue(),
-                maxFractionSpinner.getValue(), roundingBox.getValue(), groupingCheck.isSelected());
+        return new NumberOptions(this.minIntegerSpinner.getValue(), this.minFractionSpinner.getValue(),
+                this.maxFractionSpinner.getValue(), this.roundingBox.getValue(), this.groupingCheck.isSelected());
     }
 
     private void updateFormats() {
-        formats.setRows(NumberFormats.formatRows(value, options()));
+        this.formats.setRows(NumberFormats.formatRows(this.value, options()));
     }
 
     private void updateValueDependent() {
-        if (roundingBox.getValue() == null) {
+        if (this.roundingBox.getValue() == null) {
             return;
         }
         updateFormats();
         updatePatterns();
-        numbering.setRows(NumberFormats.numberingRows(value));
+        this.numbering.setRows(NumberFormats.numberingRows(this.value));
     }
 
     // --- Patterns ----------------------------------------------------------------------------
 
     private void initPatterns() {
-        patternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        patternBox.getStyleClass().add("mono");
-        patternSuggestions = SuggestionBox.install(patternBox, context, "number.pattern", PATTERN_SUGGESTIONS, text -> {
-            pattern = text;
-            if (updatePatterns()) {
-                patternSuggestions.remember(text);
-            }
-        });
-        localizedCheck.setOnAction(_ -> updatePatterns());
+        this.patternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.patternBox.getStyleClass().add("mono");
+        this.patternSuggestions = SuggestionBox.install(this.patternBox, this.context, "number.pattern",
+                PATTERN_SUGGESTIONS, text -> {
+                    this.pattern = text;
+                    if (updatePatterns()) {
+                        this.patternSuggestions.remember(text);
+                    }
+                });
+        this.localizedCheck.setOnAction(_ -> updatePatterns());
         // the patterns were already evaluated by initFormats via updateValueDependent
-        patternSuggestions.show(DEFAULT_PATTERN);
+        this.patternSuggestions.show(DEFAULT_PATTERN);
     }
 
     private boolean updatePatterns() {
         try {
-            patterns.setRows(NumberFormats.patternRows(value, pattern, localizedCheck.isSelected()));
-            showError(patternError, null);
+            this.patterns.setRows(NumberFormats.patternRows(this.value, this.pattern,
+                    this.localizedCheck.isSelected()));
+            showError(this.patternError, null);
             return true;
-        } catch (IllegalArgumentException e) {
-            patterns.setRows(NumberFormats.patternRows(value, null, false));
-            showError(patternError, Messages.format(resources, "number.pattern.invalid", e.getMessage()));
+        } catch (final IllegalArgumentException e) {
+            this.patterns.setRows(NumberFormats.patternRows(this.value, null, false));
+            showError(this.patternError, Messages.format(this.resources, "number.pattern.invalid", e.getMessage()));
             return false;
         }
     }
@@ -254,35 +259,37 @@ public final class NumbersCategoryController implements CategoryController {
     // --- Compact -----------------------------------------------------------------------------
 
     private void initCompact() {
-        compactFractionSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 5, 1));
-        compactFractionSpinner.valueProperty().subscribe(digits -> compact.setRows(NumberFormats.compactRows(digits)));
+        this.compactFractionSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 5, 1));
+        this.compactFractionSpinner.valueProperty().subscribe(
+                digits -> this.compact.setRows(NumberFormats.compactRows(digits)));
     }
 
     // --- Parsing -----------------------------------------------------------------------------
 
     private void initParsing() {
-        parseKindBox.getItems().setAll(NumberFormats.Kind.values());
-        parseKindBox.setConverter(readOnly(kind -> resources.getString("number.kind." + kind.name())));
-        parseKindBox.setValue(NumberFormats.Kind.NUMBER);
-        parseKindBox.setOnAction(_ -> updateParsing());
-        strictCheck.setOnAction(_ -> updateParsing());
-        integerOnlyCheck.setOnAction(_ -> updateParsing());
+        this.parseKindBox.getItems().setAll(NumberFormats.Kind.values());
+        this.parseKindBox.setConverter(readOnly(kind -> this.resources.getString("number.kind." + kind.name())));
+        this.parseKindBox.setValue(NumberFormats.Kind.NUMBER);
+        this.parseKindBox.setOnAction(_ -> updateParsing());
+        this.strictCheck.setOnAction(_ -> updateParsing());
+        this.integerOnlyCheck.setOnAction(_ -> updateParsing());
 
-        parseInputBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        parseSuggestions = SuggestionBox.install(parseInputBox, context, "number.parse", PARSE_SUGGESTIONS, text -> {
-            updateParsing();
-            parseSuggestions.remember(text);
-        });
-        parseSuggestions.setValue("1.234,5");
+        this.parseInputBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.parseSuggestions = SuggestionBox.install(this.parseInputBox, this.context, "number.parse",
+                PARSE_SUGGESTIONS, text -> {
+                    updateParsing();
+                    this.parseSuggestions.remember(text);
+                });
+        this.parseSuggestions.setValue("1.234,5");
     }
 
     private void updateParsing() {
-        if (parseKindBox.getValue() == null) {
+        if (this.parseKindBox.getValue() == null) {
             return;
         }
-        var text = parseInputBox.getValue() == null ? "" : parseInputBox.getValue();
-        parsing.setRows(NumberFormats.parseRows(text, parseKindBox.getValue(), strictCheck.isSelected(),
-                integerOnlyCheck.isSelected()));
+        final var text = Objects.requireNonNullElse(this.parseInputBox.getValue(), "");
+        this.parsing.setRows(NumberFormats.parseRows(text, this.parseKindBox.getValue(), this.strictCheck.isSelected(),
+                this.integerOnlyCheck.isSelected()));
     }
 
     // --- Helpers -----------------------------------------------------------------------------

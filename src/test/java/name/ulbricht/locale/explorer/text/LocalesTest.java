@@ -14,7 +14,7 @@ class LocalesTest {
 
     @Test
     void availableIsSortedAndWithoutRoot() {
-        var locales = Locales.available();
+        final var locales = Locales.available();
         assertFalse(locales.isEmpty());
         assertFalse(locales.contains(Locale.ROOT));
         assertEquals(locales.stream().sorted(Comparator.comparing(Locale::toLanguageTag)).toList(), locales);
@@ -30,7 +30,7 @@ class LocalesTest {
 
     @Test
     void formatAndParseRoundTrip() {
-        var locales = List.of(Locale.forLanguageTag("de-CH-u-nu-latn"), Locale.forLanguageTag("zh-Hans-CN"));
+        final var locales = List.of(Locale.forLanguageTag("de-CH-u-nu-latn"), Locale.forLanguageTag("zh-Hans-CN"));
         assertEquals(locales, Locales.parseTags(Locales.formatTags(locales)));
     }
 }

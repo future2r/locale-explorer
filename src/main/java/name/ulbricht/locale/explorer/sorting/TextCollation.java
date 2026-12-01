@@ -19,7 +19,8 @@ import name.ulbricht.locale.explorer.text.LocaleProperty;
 public final class TextCollation {
 
     /// Locales with notable sorting rules, used unless the toolbar locales are chosen.
-    public static final List<Locale> SORT_LOCALES = Stream.of("de-DE", "sv-SE", "da-DK", "es-ES", "tr-TR", "cs-CZ", "fr-FR")
+    public static final List<Locale> SORT_LOCALES = Stream.of(
+                    "de-DE", "sv-SE", "da-DK", "es-ES", "tr-TR", "cs-CZ", "fr-FR")
             .map(Locale::forLanguageTag).toList();
 
     /// A collator strength with its name.
@@ -51,7 +52,7 @@ public final class TextCollation {
     public enum Boundary {
         CHARACTER, WORD, SENTENCE, LINE;
 
-        BreakIterator create(Locale locale) {
+        BreakIterator create(final Locale locale) {
             return switch (this) {
                 case CHARACTER -> BreakIterator.getCharacterInstance(locale);
                 case WORD -> BreakIterator.getWordInstance(locale);
@@ -61,7 +62,7 @@ public final class TextCollation {
         }
 
         String factory() {
-            var name = name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
+            final var name = name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
             return "BreakIterator.get" + name + "Instance(locale)";
         }
     }
@@ -69,15 +70,16 @@ public final class TextCollation {
     private TextCollation() {
     }
 
-    private static Collator collator(Locale locale, Strength strength, Decomposition decomposition) {
-        var collator = Collator.getInstance(locale);
+    private static Collator collator(final Locale locale, final Strength strength, final Decomposition decomposition) {
+        final var collator = Collator.getInstance(locale);
         collator.setStrength(strength.value());
         collator.setDecomposition(decomposition.value());
         return collator;
     }
 
-    private static String collatorCode(Locale locale, Strength strength, Decomposition decomposition, String... lines) {
-        var all = new ArrayList<String>();
+    private static String collatorCode(final Locale locale, final Strength strength, final Decomposition decomposition,
+                                       final String... lines) {
+        final var all = new ArrayList<String>();
         all.add("var collator = Collator.getInstance(locale);");
         all.add("collator.setStrength(Collator." + strength.name() + ");");
         all.add("collator.setDecomposition(Collator." + decomposition.name() + ");");
@@ -94,7 +96,8 @@ public final class TextCollation {
     /// @param strength      the strength
     /// @param decomposition the decomposition mode
     /// @return the sorted words
-    public static List<String> sort(List<String> words, Locale locale, Strength strength, Decomposition decomposition) {
+    public static List<String> sort(final List<String> words, final Locale locale, final Strength strength,
+                                    final Decomposition decomposition) {
         return words.stream().sorted(collator(locale, strength, decomposition)).toList();
     }
 
@@ -110,19 +113,21 @@ public final class TextCollation {
     /// @param decomposition the decomposition mode
     /// @param reference     the locale the other columns are compared with
     /// @return the rows
-    public static List<LocaleProperty> sortRows(List<String> words, Strength strength, Decomposition decomposition,
-                                                Locale reference) {
-        var codePointOrder = words.stream().sorted().toList();
-        var referenceOrder = sort(words, reference, strength, decomposition);
-        var wordsCode = words.stream().map(JavaCode::string).reduce((a, b) -> a + ", " + b).orElse("");
-        var rows = new ArrayList<LocaleProperty>();
+    public static List<LocaleProperty> sortRows(final List<String> words, final Strength strength,
+                                                final Decomposition decomposition,
+                                                final Locale reference) {
+        final var codePointOrder = words.stream().sorted().toList();
+        final var referenceOrder = sort(words, reference, strength, decomposition);
+        final var wordsCode = words.stream().map(JavaCode::string).reduce((a, b) -> a + ", " + b).orElse("");
+        final var rows = new ArrayList<LocaleProperty>();
         for (var i = 0; i < words.size(); i++) {
-            var index = i;
+            final var index = i;
             rows.add(LocaleProperty.literal((i + 1) + ".  " + codePointOrder.get(i),
                             locale -> {
-                                var collator = collator(locale, strength, decomposition);
-                                var sorted = words.stream().sorted(collator).toList();
-                                var equal = index > 0 && collator.compare(sorted.get(index - 1), sorted.get(index)) == 0;
+                                final var collator = collator(locale, strength, decomposition);
+                                final var sorted = words.stream().sorted(collator).toList();
+                                final var equal = index > 0
+                                        && collator.compare(sorted.get(index - 1), sorted.get(index)) == 0;
                                 return (equal ? "= " : "") + sorted.get(index);
                             },
                             locale -> collatorCode(locale, strength, decomposition,
@@ -143,15 +148,17 @@ public final class TextCollation {
     /// @param second        the second text
     /// @param decomposition the decomposition mode
     /// @return the rows
-    public static List<LocaleProperty> compareRows(String first, String second, Decomposition decomposition) {
-        var compareCode = "collator.compare(" + JavaCode.string(first) + ", " + JavaCode.string(second) + ");";
-        var rows = new ArrayList<LocaleProperty>();
-        for (var strength : STRENGTHS) {
+    public static List<LocaleProperty> compareRows(final String first, final String second,
+                                                   final Decomposition decomposition) {
+        final var compareCode = "collator.compare(" + JavaCode.string(first) + ", " + JavaCode.string(second) + ");";
+        final var rows = new ArrayList<LocaleProperty>();
+        for (final var strength : STRENGTHS) {
             rows.add(LocaleProperty.literal(strength.name(),
                     locale -> symbol(collator(locale, strength, decomposition).compare(first, second)),
                     locale -> collatorCode(locale, strength, decomposition, compareCode)));
         }
-        Function<String, LocaleProperty> keyRow = text -> LocaleProperty.literal("CollationKey " + JavaCode.string(text),
+        final Function<String, LocaleProperty> keyRow = text -> LocaleProperty.literal(
+                "CollationKey " + JavaCode.string(text),
                 locale -> HexFormat.ofDelimiter(" ").formatHex(
                         collator(locale, STRENGTHS.get(2), decomposition).getCollationKey(text).toByteArray()),
                 locale -> collatorCode(locale, STRENGTHS.get(2), decomposition,
@@ -166,16 +173,18 @@ public final class TextCollation {
     /// @param first  the first text
     /// @param second the second text
     /// @return the facts
-    public static List<Fact> plainComparisons(String first, String second) {
-        var a = JavaCode.string(first);
-        var b = JavaCode.string(second);
+    public static List<Fact> plainComparisons(final String first, final String second) {
+        final var a = JavaCode.string(first);
+        final var b = JavaCode.string(second);
         return List.of(
                 Fact.of("sort.compareTo", symbol(first.compareTo(second)), a + ".compareTo(" + b + ");"),
-                Fact.of("sort.compareToIgnoreCase", symbol(first.compareToIgnoreCase(second)), a + ".compareToIgnoreCase(" + b + ");"),
-                Fact.of("sort.equalsIgnoreCase", String.valueOf(first.equalsIgnoreCase(second)), a + ".equalsIgnoreCase(" + b + ");"));
+                Fact.of("sort.compareToIgnoreCase", symbol(first.compareToIgnoreCase(second)),
+                        a + ".compareToIgnoreCase(" + b + ");"),
+                Fact.of("sort.equalsIgnoreCase", String.valueOf(first.equalsIgnoreCase(second)),
+                        a + ".equalsIgnoreCase(" + b + ");"));
     }
 
-    private static String symbol(int comparison) {
+    private static String symbol(final int comparison) {
         return comparison < 0 ? "<  (" + comparison + ")" : comparison > 0 ? ">  (" + comparison + ")" : "=  (0)";
     }
 
@@ -187,10 +196,10 @@ public final class TextCollation {
     /// @param boundary the kind of boundary
     /// @param locale   the locale
     /// @return the segments, including whitespace segments
-    public static List<String> segments(String text, Boundary boundary, Locale locale) {
-        var iterator = boundary.create(locale);
+    public static List<String> segments(final String text, final Boundary boundary, final Locale locale) {
+        final var iterator = boundary.create(locale);
         iterator.setText(text);
-        var segments = new ArrayList<String>();
+        final var segments = new ArrayList<String>();
         var start = iterator.first();
         for (var end = iterator.next(); end != BreakIterator.DONE; start = end, end = iterator.next()) {
             segments.add(text.substring(start, end));
@@ -202,20 +211,22 @@ public final class TextCollation {
     ///
     /// @param text the text
     /// @return the rows
-    public static List<LocaleProperty> boundaryRows(String text) {
-        var rows = new ArrayList<LocaleProperty>();
-        for (var boundary : Boundary.values()) {
+    public static List<LocaleProperty> boundaryRows(final String text) {
+        final var rows = new ArrayList<LocaleProperty>();
+        for (final var boundary : Boundary.values()) {
             rows.add(LocaleProperty.literal(boundary.name(),
                     locale -> {
-                        var segments = segments(text, boundary, locale).stream()
+                        final var segments = segments(text, boundary, locale).stream()
                                 .filter(segment -> boundary == Boundary.CHARACTER || !segment.isBlank())
                                 .toList();
-                        return segments.size() + ":  " + String.join(" | ", segments.stream().map(String::strip).toList());
+                        return segments.size() + ":  "
+                                + String.join(" | ", segments.stream().map(String::strip).toList());
                     },
                     locale -> JavaCode.withLocale(locale,
                             "var iterator = " + boundary.factory() + ";",
                             "iterator.setText(" + JavaCode.string(text) + ");",
-                            "for (var end = iterator.next(); end != BreakIterator.DONE; end = iterator.next()) { … }")));
+                            "for (var end = iterator.next(); end != BreakIterator.DONE; "
+                                    + "end = iterator.next()) { … }")));
         }
         rows.add(LocaleProperty.of("sort.lengths",
                 locale -> "length() " + text.length() + "  ·  codePointCount " + text.codePointCount(0, text.length())
@@ -234,12 +245,15 @@ public final class TextCollation {
     ///
     /// @param text the text
     /// @return the facts
-    public static List<Fact> normalizationFacts(String text) {
-        var facts = new ArrayList<Fact>();
-        facts.add(new Fact("sort.normalization.input", List.of(), describe(text), "var text = " + JavaCode.string(text) + ";"));
-        for (var form : List.of(Normalizer.Form.NFC, Normalizer.Form.NFD, Normalizer.Form.NFKC, Normalizer.Form.NFKD)) {
-            var normalized = Normalizer.normalize(text, form);
-            facts.add(new Fact("sort.normalization.form", List.of(form.name(), String.valueOf(Normalizer.isNormalized(text, form))),
+    public static List<Fact> normalizationFacts(final String text) {
+        final var facts = new ArrayList<Fact>();
+        facts.add(new Fact("sort.normalization.input", List.of(), describe(text),
+                "var text = " + JavaCode.string(text) + ";"));
+        for (final var form : List.of(Normalizer.Form.NFC, Normalizer.Form.NFD, Normalizer.Form.NFKC,
+                Normalizer.Form.NFKD)) {
+            final var normalized = Normalizer.normalize(text, form);
+            facts.add(new Fact("sort.normalization.form",
+                    List.of(form.name(), String.valueOf(Normalizer.isNormalized(text, form))),
                     describe(normalized),
                     "Normalizer.normalize(" + JavaCode.string(text) + ", Normalizer.Form." + form + ");\n"
                             + "Normalizer.isNormalized(" + JavaCode.string(text) + ", Normalizer.Form." + form + ");"));
@@ -247,7 +261,7 @@ public final class TextCollation {
         return facts;
     }
 
-    private static String describe(String text) {
+    private static String describe(final String text) {
         return text + "     [" + text.length() + "]  " + CodePoints.describe(text);
     }
 }

@@ -30,18 +30,18 @@ final class MarkedText {
     ///
     /// @param text the text
     /// @return a text flow with one child per segment
-    static TextFlow of(String text) {
-        var flow = new SingleLineFlow();
+    static TextFlow of(final String text) {
+        final var flow = new SingleLineFlow();
         flow.getStyleClass().add("marked-text");
-        for (var segment : CodePoints.segments(text)) {
-            var mark = segment.mark();
+        for (final var segment : CodePoints.segments(text)) {
+            final var mark = segment.mark();
             if (mark == null) {
                 flow.getChildren().add(plain(segment.text()));
             } else if (mark == Mark.DIRECTION_MARK) {
                 // Keep the character for the bidi algorithm, and draw a bar next to it.
                 flow.getChildren().addAll(plain(segment.text()), bar());
             } else if (mark == Mark.MINUS_SIGN) {
-                var minus = plain(segment.text());
+                final var minus = plain(segment.text());
                 minus.getStyleClass().add(styleClass(mark));
                 flow.getChildren().add(minus);
             } else {
@@ -55,7 +55,7 @@ final class MarkedText {
     ///
     /// @param mark the kind
     /// @return the style class
-    static String styleClass(Mark mark) {
+    static String styleClass(final Mark mark) {
         return "mark-" + mark.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
@@ -73,35 +73,35 @@ final class MarkedText {
         }
 
         @Override
-        protected double computeMinHeight(double width) {
+        protected double computeMinHeight(final double width) {
             return super.computePrefHeight(-1);
         }
 
         @Override
-        protected double computePrefHeight(double width) {
+        protected double computePrefHeight(final double width) {
             return super.computePrefHeight(-1);
         }
 
         @Override
-        public void resize(double width, double height) {
+        public void resize(final double width, final double height) {
             super.resize(Math.max(width, prefWidth(-1)), height);
         }
     }
 
-    private static Text plain(String text) {
-        var node = new Text(text);
+    private static Text plain(final String text) {
+        final var node = new Text(text);
         node.getStyleClass().add("marked-text-plain");
         return node;
     }
 
-    private static Node space(String text, Mark mark) {
-        var label = new Label(text);
+    private static Node space(final String text, final Mark mark) {
+        final var label = new Label(text);
         label.getStyleClass().addAll("mark-space", styleClass(mark));
         return label;
     }
 
     private static Node bar() {
-        var bar = new Region();
+        final var bar = new Region();
         bar.getStyleClass().addAll("mark-bar", styleClass(Mark.DIRECTION_MARK));
         return bar;
     }

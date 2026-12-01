@@ -1,6 +1,7 @@
 package name.ulbricht.locale.explorer.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.ZoneId;
@@ -19,64 +20,69 @@ class PreferencesStoreTest {
 
     @BeforeEach
     void createNode() {
-        node = Preferences.userRoot().node("name/ulbricht/locale-explorer-test");
-        store = new PreferencesStore(node);
+        this.node = Preferences.userRoot().node("name/ulbricht/locale-explorer-test");
+        this.store = new PreferencesStore(this.node);
     }
 
     @AfterEach
     void removeNode() throws BackingStoreException {
-        node.removeNode();
-        node.flush();
+        this.node.removeNode();
+        this.node.flush();
+    }
+
+    @Test
+    void testsUseInMemoryPreferences() {
+        assertInstanceOf(InMemoryPreferences.class, Preferences.userRoot());
     }
 
     @Test
     void worldZonesUseDefaultsUntilSaved() {
-        var defaults = List.of(ZoneId.of("Europe/Berlin"));
-        assertEquals(defaults, store.loadWorldZones(defaults));
+        final var defaults = List.of(ZoneId.of("Europe/Berlin"));
+        assertEquals(defaults, this.store.loadWorldZones(defaults));
 
-        var zones = List.of(ZoneId.of("Asia/Kathmandu"), ZoneId.of("UTC"));
-        store.saveWorldZones(zones);
-        assertEquals(zones, store.loadWorldZones(defaults));
+        final var zones = List.of(ZoneId.of("Asia/Kathmandu"), ZoneId.of("UTC"));
+        this.store.saveWorldZones(zones);
+        assertEquals(zones, this.store.loadWorldZones(defaults));
 
-        store.saveWorldZones(List.of());
-        assertEquals(List.of(), store.loadWorldZones(defaults));
+        this.store.saveWorldZones(List.of());
+        assertEquals(List.of(), this.store.loadWorldZones(defaults));
     }
 
     @Test
     void unknownZonesAreSkipped() {
-        node.put("worldZones", "Europe/Berlin,Mars/Olympus,UTC");
-        assertEquals(List.of(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC")), store.loadWorldZones(List.of()));
+        this.node.put("worldZones", "Europe/Berlin,Mars/Olympus,UTC");
+        assertEquals(List.of(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC")), this.store.loadWorldZones(List.of()));
     }
 
     @Test
     void historyKeepsTheMostRecentEntriesFirst() {
-        store.addHistory("field", "a");
-        store.addHistory("field", "b");
-        assertEquals(List.of("b", "a"), store.loadHistory("field"));
-        assertEquals(List.of("a", "b"), store.addHistory("field", "a"));
-        assertEquals(List.of("a", "b"), store.loadHistory("field"));
+        this.store.addHistory("field", "a");
+        this.store.addHistory("field", "b");
+        assertEquals(List.of("b", "a"), this.store.loadHistory("field"));
+        assertEquals(List.of("a", "b"), this.store.addHistory("field", "a"));
+        assertEquals(List.of("a", "b"), this.store.loadHistory("field"));
     }
 
     @Test
     void historyStaysWithinTheValueLimitOfThePreferences() {
         // an old history from before entries were limited
-        node.put("history.field", "x".repeat(8000));
-        var history = store.addHistory("field", "y".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH));
+        this.node.put("history.field", "x".repeat(8000));
+        final var history = this.store.addHistory("field", "y".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH));
         assertEquals(List.of("y".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH)), history);
-        assertTrue(node.get("history.field", "").length() <= Preferences.MAX_VALUE_LENGTH);
+        assertTrue(this.node.get("history.field", "").length() <= Preferences.MAX_VALUE_LENGTH);
     }
 
     @Test
     void historySkipsEntriesThatCannotBeStored() {
-        store.addHistory("field", "a");
-        var tooLong = "9".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH + 1);
-        assertEquals(List.of("a"), store.addHistory("field", tooLong));
-        assertEquals(List.of("a"), store.addHistory("field", "x\u001Fy"));
+        this.store.addHistory("field", "a");
+        final var tooLong = "9".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH + 1);
+        assertEquals(List.of("a"), this.store.addHistory("field", tooLong));
+        assertEquals(List.of("a"), this.store.addHistory("field", "x\u001Fy"));
 
-        var longest = "9".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH);
+        final var longest = "9".repeat(PreferencesStore.MAX_HISTORY_ENTRY_LENGTH);
         for (var i = 0; i < PreferencesStore.MAX_HISTORY; i++) {
-            store.addHistory("field", i + longest.substring(1));
+            this.store.addHistory("field", i + longest.substring(1));
         }
-        assertEquals(PreferencesStore.MAX_HISTORY, store.loadHistory("field").size());
+        assertEquals(PreferencesStore.MAX_HISTORY, this.store.loadHistory("field").size());
     }
 }

@@ -26,12 +26,12 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @param format the format
     /// @param <F>    the type of the format
     /// @return the same format
-    public <F extends NumberFormat> F applyTo(F format) {
-        format.setMinimumIntegerDigits(minimumIntegerDigits);
-        format.setMinimumFractionDigits(minimumFractionDigits);
-        format.setMaximumFractionDigits(maximumFractionDigits);
-        format.setRoundingMode(roundingMode);
-        format.setGroupingUsed(grouping);
+    public <F extends NumberFormat> F applyTo(final F format) {
+        format.setMinimumIntegerDigits(this.minimumIntegerDigits);
+        format.setMinimumFractionDigits(this.minimumFractionDigits);
+        format.setMaximumFractionDigits(this.maximumFractionDigits);
+        format.setRoundingMode(this.roundingMode);
+        format.setGroupingUsed(this.grouping);
         return format;
     }
 
@@ -40,11 +40,11 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @return the statements, one per line
     public String code() {
         return String.join("\n",
-                "format.setMinimumIntegerDigits(" + minimumIntegerDigits + ");",
-                "format.setMinimumFractionDigits(" + minimumFractionDigits + ");",
-                "format.setMaximumFractionDigits(" + maximumFractionDigits + ");",
-                "format.setRoundingMode(RoundingMode." + roundingMode + ");",
-                "format.setGroupingUsed(" + grouping + ");");
+                "format.setMinimumIntegerDigits(" + this.minimumIntegerDigits + ");",
+                "format.setMinimumFractionDigits(" + this.minimumFractionDigits + ");",
+                "format.setMaximumFractionDigits(" + this.maximumFractionDigits + ");",
+                "format.setRoundingMode(RoundingMode." + this.roundingMode + ");",
+                "format.setGroupingUsed(" + this.grouping + ");");
     }
 
     /// Parses a number for the examples: a decimal number, `NaN` or `±Infinity`.
@@ -52,8 +52,8 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @param text the text
     /// @return a [BigDecimal], or a [Double] for the special values
     /// @throws NumberFormatException if the text is not a number
-    public static Number parseValue(String text) {
-        var trimmed = text.strip();
+    public static Number parseValue(final String text) {
+        final var trimmed = text.strip();
         return switch (trimmed) {
             case "NaN" -> Double.NaN;
             case "Infinity", "+Infinity" -> Double.POSITIVE_INFINITY;
@@ -78,8 +78,8 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @param text the text
     /// @return the number
     /// @throws NumberFormatException if the text is not a number, too large or too precise
-    public static BigDecimal parseDecimal(String text) {
-        var value = new BigDecimal(text.strip());
+    public static BigDecimal parseDecimal(final String text) {
+        final var value = new BigDecimal(text.strip());
         if (value.abs().compareTo(LARGEST) > 0 || value.scale() > MAX_FRACTION_DIGITS) {
             throw new NumberFormatException("Out of range: " + text.strip());
         }
@@ -90,7 +90,7 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     ///
     /// @param value the value
     /// @return for example `new BigDecimal("-1234567.891")`
-    public static String literal(Number value) {
+    public static String literal(final Number value) {
         if (value instanceof Double d) {
             return d.isNaN() ? "Double.NaN" : d > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
         }

@@ -21,8 +21,8 @@ public final class WeekRules {
     ///
     /// @param date the date for which week numbers are computed
     /// @return the rows
-    public static List<LocaleProperty> rows(LocalDate date) {
-        var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+    public static List<LocaleProperty> rows(final LocalDate date) {
+        final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
         return List.of(
                 LocaleProperty.of("calendar.rule.firstDay",
                         locale -> WeekFields.of(locale).getFirstDayOfWeek().getDisplayName(TextStyle.FULL, locale),
@@ -63,16 +63,17 @@ public final class WeekRules {
     /// @param year     the year that ends
     /// @param uiLocale the locale for the weekday in the label
     /// @return the rows
-    public static List<LocaleProperty> turnOfYearRows(int year, Locale uiLocale) {
-        var first = LocalDate.of(year, 12, 26);
+    public static List<LocaleProperty> turnOfYearRows(final int year, final Locale uiLocale) {
+        final var first = LocalDate.of(year, 12, 26);
         return Stream.iterate(first, date -> date.plusDays(1)).limit(10)
                 .map(date -> {
-                    var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+                    final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
                     return LocaleProperty.literal(
                                     date + "  " + date.getDayOfWeek().getDisplayName(TextStyle.SHORT, uiLocale),
                                     locale -> {
-                                        var fields = WeekFields.of(locale);
-                                        return date.get(fields.weekOfWeekBasedYear()) + " / " + date.get(fields.weekBasedYear());
+                                        final var fields = WeekFields.of(locale);
+                                        return date.get(fields.weekOfWeekBasedYear()) + " / "
+                                                + date.get(fields.weekBasedYear());
                                     },
                                     locale -> JavaCode.withLocale(locale, dateCode,
                                             "var fields = WeekFields.of(locale);",
@@ -83,8 +84,8 @@ public final class WeekRules {
                 .toList();
     }
 
-    static String standardName(Locale locale) {
-        var fields = WeekFields.of(locale);
+    static String standardName(final Locale locale) {
+        final var fields = WeekFields.of(locale);
         if (fields.equals(WeekFields.ISO)) {
             return "ISO";
         }
@@ -94,14 +95,14 @@ public final class WeekRules {
         return "";
     }
 
-    private static String extensions(Locale locale) {
+    private static String extensions(final Locale locale) {
         return Stream.of("fw", "rg")
                 .filter(key -> locale.getUnicodeLocaleType(key) != null)
                 .map(key -> key + "-" + locale.getUnicodeLocaleType(key))
                 .collect(Collectors.joining(" · "));
     }
 
-    private static String week(Locale locale, String dateCode, String field) {
+    private static String week(final Locale locale, final String dateCode, final String field) {
         return JavaCode.withLocale(locale, dateCode, "date.get(WeekFields.of(locale)." + field + ");");
     }
 }

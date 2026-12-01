@@ -39,24 +39,24 @@ public record MonthSheet(String title, List<String> weekdays, List<Week> weeks) 
     /// @param locale the locale; `-u-fw` and `-u-nu` are respected. The sheet is always
     ///               Gregorian, so a calendar extension such as `-u-ca-islamic` is ignored.
     /// @return the sheet
-    public static MonthSheet of(YearMonth month, Locale locale) {
-        var fields = WeekFields.of(locale);
-        var dayFormat = isoFormatter("d", locale);
-        var weekFormat = isoFormatter("w", locale);
-        var title = isoFormatter("LLLL y", locale).format(month.atDay(1));
+    public static MonthSheet of(final YearMonth month, final Locale locale) {
+        final var fields = WeekFields.of(locale);
+        final var dayFormat = isoFormatter("d", locale);
+        final var weekFormat = isoFormatter("w", locale);
+        final var title = isoFormatter("LLLL y", locale).format(month.atDay(1));
 
-        var first = month.atDay(1).with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));
-        var weekdays = new ArrayList<String>();
+        final var first = month.atDay(1).with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));
+        final var weekdays = new ArrayList<String>();
         for (var i = 0; i < 7; i++) {
             weekdays.add(first.plusDays(i).getDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, locale));
         }
 
-        var weeks = new ArrayList<Week>();
+        final var weeks = new ArrayList<Week>();
         var start = first;
         while (!start.isAfter(month.atEndOfMonth())) {
-            var days = new ArrayList<Day>();
+            final var days = new ArrayList<Day>();
             for (var i = 0; i < 7; i++) {
-                var date = start.plusDays(i);
+                final var date = start.plusDays(i);
                 days.add(new Day(date, dayFormat.format(date), YearMonth.from(date).equals(month)));
             }
             // The week number belongs to the week, so take it from its first day.
@@ -66,7 +66,7 @@ public record MonthSheet(String title, List<String> weekdays, List<Week> weeks) 
         return new MonthSheet(title, weekdays, weeks);
     }
 
-    private static DateTimeFormatter isoFormatter(String pattern, Locale locale) {
+    private static DateTimeFormatter isoFormatter(final String pattern, final Locale locale) {
         return DateTimeFormatter.ofPattern(pattern).localizedBy(locale).withChronology(IsoChronology.INSTANCE);
     }
 }

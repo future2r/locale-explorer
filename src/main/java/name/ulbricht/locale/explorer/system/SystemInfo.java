@@ -15,6 +15,7 @@ import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.function.Supplier;
@@ -44,13 +45,14 @@ public final class SystemInfo {
     ///
     /// @return the facts
     public static List<Fact> runtimeFacts() {
-        var facts = new ArrayList<Fact>();
+        final var facts = new ArrayList<Fact>();
         facts.add(Fact.of("system.java", Runtime.version().toString(), "Runtime.version();"));
         facts.add(property("java.vendor"));
         facts.add(property("java.vm.name"));
         facts.add(property("javafx.runtime.version"));
         facts.add(Fact.of("system.os", System.getProperty("os.name") + " " + System.getProperty("os.version")
-                + " " + System.getProperty("os.arch"), "var os = System.getProperty(\"os.name\") + \" \" + System.getProperty(\"os.version\")\n"
+                + " " + System.getProperty("os.arch"),
+                "var os = System.getProperty(\"os.name\") + \" \" + System.getProperty(\"os.version\")\n"
                         + "        + \" \" + System.getProperty(\"os.arch\");"));
         facts.add(Fact.of("system.tzdata", ZoneRulesProvider.getVersions("UTC").lastKey(),
                 "ZoneRulesProvider.getVersions(\"UTC\").lastKey();"));
@@ -70,9 +72,9 @@ public final class SystemInfo {
         }
     }
 
-    private static Fact property(String name) {
-        var value = System.getProperty(name);
-        return new Fact("system.literal", List.of(name), value == null ? "" : value,
+    private static Fact property(final String name) {
+        final var value = System.getProperty(name);
+        return new Fact("system.literal", List.of(name), Objects.requireNonNullElse(value, ""),
                 "System.getProperty(" + JavaCode.string(name) + ");");
     }
 
@@ -82,12 +84,13 @@ public final class SystemInfo {
     ///
     /// @return the facts
     public static List<Fact> defaultFacts() {
-        var facts = new ArrayList<Fact>();
+        final var facts = new ArrayList<Fact>();
         facts.add(new Fact("system.literal", List.of("Locale.getDefault()"), Locale.getDefault().toLanguageTag(),
                 "Locale.getDefault().toLanguageTag();"));
-        for (var category : Locale.Category.values()) {
+        for (final var category : Locale.Category.values()) {
             facts.add(new Fact("system.literal", List.of("Locale.getDefault(" + category + ")"),
-                    Locale.getDefault(category).toLanguageTag(), "Locale.getDefault(Locale.Category." + category + ").toLanguageTag();"));
+                    Locale.getDefault(category).toLanguageTag(),
+                    "Locale.getDefault(Locale.Category." + category + ").toLanguageTag();"));
         }
         facts.add(new Fact("system.literal", List.of("ZoneId.systemDefault()"), ZoneId.systemDefault().getId(),
                 "ZoneId.systemDefault().getId();"));
@@ -107,13 +110,14 @@ public final class SystemInfo {
     ///
     /// @param locale the main locale
     /// @return the facts
-    public static List<Fact> availabilityFacts(Locale locale) {
+    public static List<Fact> availabilityFacts(final Locale locale) {
         return List.of(
                 available("Locale.getAvailableLocales()", Locale.getAvailableLocales(), locale),
                 available("DateFormat.getAvailableLocales()", DateFormat.getAvailableLocales(), locale),
                 available("DateFormatSymbols.getAvailableLocales()", DateFormatSymbols.getAvailableLocales(), locale),
                 available("NumberFormat.getAvailableLocales()", NumberFormat.getAvailableLocales(), locale),
-                available("DecimalFormatSymbols.getAvailableLocales()", DecimalFormatSymbols.getAvailableLocales(), locale),
+                available("DecimalFormatSymbols.getAvailableLocales()", DecimalFormatSymbols.getAvailableLocales(),
+                        locale),
                 available("Collator.getAvailableLocales()", Collator.getAvailableLocales(), locale),
                 available("BreakIterator.getAvailableLocales()", BreakIterator.getAvailableLocales(), locale),
                 count("ZoneId.getAvailableZoneIds()", ".size()", ZoneId.getAvailableZoneIds().size()),
@@ -122,8 +126,8 @@ public final class SystemInfo {
                 count("Locale.getISOLanguages()", ".length", Locale.getISOLanguages().length));
     }
 
-    private static Fact available(String call, Locale[] locales, Locale locale) {
-        var contained = Locales.isAvailable(Set.of(locales), locale);
+    private static Fact available(final String call, final Locale[] locales, final Locale locale) {
+        final var contained = Locales.isAvailable(Set.of(locales), locale);
         return new Fact("system.literal", List.of(call), locales.length + "   ·   " + locale.toLanguageTag()
                 + (contained ? " ✓" : " ✗"),
                 JavaCode.withLocale(locale, Locales.isAvailableCode("available", call)));
@@ -135,7 +139,7 @@ public final class SystemInfo {
     /// @param size   `.size()` for a collection, `.length` for an array
     /// @param count  the size
     /// @return the fact
-    private static Fact count(String call, String size, int count) {
+    private static Fact count(final String call, final String size, final int count) {
         return new Fact("system.literal", List.of(call), String.valueOf(count), "var count = " + call + size + ";");
     }
 
@@ -152,14 +156,15 @@ public final class SystemInfo {
         /// @return the result
         public String evaluate() {
             try {
-                return value.get();
-            } catch (RuntimeException e) {
+                return this.value.get();
+            } catch (final RuntimeException e) {
                 return "⚠ " + e.getClass().getSimpleName();
             }
         }
     }
 
-    private static final java.util.Date FIXED_DATE = java.util.Date.from(java.time.Instant.parse("2026-11-24T13:35:07Z"));
+    private static final java.util.Date FIXED_DATE =
+            java.util.Date.from(java.time.Instant.parse("2026-11-24T13:35:07Z"));
 
     /// Calls without an explicit locale or time zone, to compare their results under changed
     /// defaults. Most depend on the defaults; `String.valueOf` and `String.CASE_INSENSITIVE_ORDER`
@@ -169,7 +174,8 @@ public final class SystemInfo {
             new Experiment("\"TITLE\".toLowerCase()", () -> "TITLE".toLowerCase()),
             new Experiment("\"%.2f\".formatted(1234.5)", () -> "%.2f".formatted(1234.5)),
             new Experiment("String.valueOf(1234.5)", () -> String.valueOf(1234.5)),
-            new Experiment("NumberFormat.getInstance().format(1234.5)", () -> NumberFormat.getInstance().format(1234.5)),
+            new Experiment("NumberFormat.getInstance().format(1234.5)",
+                    () -> NumberFormat.getInstance().format(1234.5)),
             new Experiment("DateFormat.getDateTimeInstance().format(date)",
                     () -> DateFormat.getDateTimeInstance().format(FIXED_DATE)),
             new Experiment("date.toString()", FIXED_DATE::toString),
@@ -177,7 +183,8 @@ public final class SystemInfo {
                     () -> java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
                             .format(FIXED_DATE.toInstant().atZone(ZoneId.systemDefault()))),
             new Experiment("Locale.GERMANY.getDisplayName()", () -> Locale.GERMANY.getDisplayName()),
-            new Experiment("String.CASE_INSENSITIVE_ORDER", () -> String.valueOf(String.CASE_INSENSITIVE_ORDER.compare("I", "ı"))),
+            new Experiment("String.CASE_INSENSITIVE_ORDER",
+                    () -> String.valueOf(String.CASE_INSENSITIVE_ORDER.compare("I", "ı"))),
             new Experiment("Collator.getInstance().compare(\"ä\", \"z\")",
                     () -> String.valueOf(Collator.getInstance().compare("ä", "z"))));
 
@@ -194,8 +201,8 @@ public final class SystemInfo {
     /// @param experiment one of [#EXPERIMENTS]
     /// @return the result
     /// @throws IllegalArgumentException if the experiment is not one of [#EXPERIMENTS]
-    public static String originalValue(Experiment experiment) {
-        var value = ORIGINAL_VALUES.get(experiment);
+    public static String originalValue(final Experiment experiment) {
+        final var value = ORIGINAL_VALUES.get(experiment);
         if (value == null) {
             throw new IllegalArgumentException("Not one of the experiments: " + experiment.call());
         }
@@ -220,18 +227,18 @@ public final class SystemInfo {
 
         /// Installs these defaults.
         public void apply() {
-            Locale.setDefault(locale);
-            Locale.setDefault(Locale.Category.DISPLAY, display);
-            Locale.setDefault(Locale.Category.FORMAT, format);
-            TimeZone.setDefault(timeZone);
+            Locale.setDefault(this.locale);
+            Locale.setDefault(Locale.Category.DISPLAY, this.display);
+            Locale.setDefault(Locale.Category.FORMAT, this.format);
+            TimeZone.setDefault(this.timeZone);
         }
 
         /// Evaluates an experiment with these defaults and restores the previous defaults.
         ///
         /// @param experiment the experiment
         /// @return the result
-        public String evaluate(Experiment experiment) {
-            var previous = current();
+        public String evaluate(final Experiment experiment) {
+            final var previous = current();
             try {
                 apply();
                 return experiment.evaluate();

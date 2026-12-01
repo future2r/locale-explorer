@@ -19,7 +19,7 @@ public enum TemporalKind {
     private final String typeName;
     private final String expression;
 
-    TemporalKind(String typeName, String expression) {
+    TemporalKind(final String typeName, final String expression) {
         this.typeName = typeName;
         this.expression = expression;
     }
@@ -28,21 +28,21 @@ public enum TemporalKind {
     ///
     /// @return for example `LocalDateTime`
     public String typeName() {
-        return typeName;
+        return this.typeName;
     }
 
     /// Returns the Java expression that converts a `zonedDateTime` variable to this type.
     ///
     /// @return the expression
     public String expression() {
-        return expression;
+        return this.expression;
     }
 
     /// Converts a zoned date-time to this type.
     ///
     /// @param dateTime the date-time
     /// @return the converted value
-    public TemporalAccessor from(ZonedDateTime dateTime) {
+    public TemporalAccessor from(final ZonedDateTime dateTime) {
         return switch (this) {
             case ZONED_DATE_TIME -> dateTime;
             case OFFSET_DATE_TIME -> dateTime.toOffsetDateTime();

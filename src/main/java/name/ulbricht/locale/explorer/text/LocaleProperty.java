@@ -23,8 +23,9 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
     ///
     /// @param predicate decides per locale whether the value is highlighted
     /// @return the new row
-    public LocaleProperty withHighlight(Predicate<Locale> predicate) {
-        return new LocaleProperty(labelKey, literal, labelArgs, descriptionKey, value, code, predicate);
+    public LocaleProperty withHighlight(final Predicate<Locale> predicate) {
+        return new LocaleProperty(this.labelKey, this.literal, this.labelArgs, this.descriptionKey, this.value,
+                this.code, predicate);
     }
 
     public LocaleProperty {
@@ -37,8 +38,8 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
     /// @param value    the value function
     /// @param code     the code function
     /// @return the row
-    public static LocaleProperty of(String labelKey, Function<Locale, String> value,
-                                    Function<Locale, String> code) {
+    public static LocaleProperty of(final String labelKey, final Function<Locale, String> value,
+                                    final Function<Locale, String> code) {
         return new LocaleProperty(labelKey, false, List.of(), null, value, code, null);
     }
 
@@ -49,8 +50,9 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
     /// @param value     the value function
     /// @param code      the code function
     /// @return the row
-    public static LocaleProperty of(String labelKey, List<String> labelArgs, Function<Locale, String> value,
-                                    Function<Locale, String> code) {
+    public static LocaleProperty of(final String labelKey, final List<String> labelArgs,
+                                    final Function<Locale, String> value,
+                                    final Function<Locale, String> code) {
         return new LocaleProperty(labelKey, false, labelArgs, null, value, code, null);
     }
 
@@ -60,8 +62,8 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
     /// @param value the value function
     /// @param code  the code function
     /// @return the row
-    public static LocaleProperty literal(String label, Function<Locale, String> value,
-                                         Function<Locale, String> code) {
+    public static LocaleProperty literal(final String label, final Function<Locale, String> value,
+                                         final Function<Locale, String> code) {
         return new LocaleProperty(label, true, List.of(), null, value, code, null);
     }
 
@@ -72,8 +74,9 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
     /// @param value          the value function
     /// @param code           the code function
     /// @return the row
-    public static LocaleProperty literal(String label, String descriptionKey, Function<Locale, String> value,
-                                         Function<Locale, String> code) {
+    public static LocaleProperty literal(final String label, final String descriptionKey,
+                                         final Function<Locale, String> value,
+                                         final Function<Locale, String> code) {
         return new LocaleProperty(label, true, List.of(), descriptionKey, value, code, null);
     }
 }

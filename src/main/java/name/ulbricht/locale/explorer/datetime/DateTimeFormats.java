@@ -57,31 +57,32 @@ public final class DateTimeFormats {
     ///                     and time separately
     /// @param withPatterns `true` to add a row with the pattern after each style
     /// @return the rows
-    public static List<LocaleProperty> styleRows(ZonedDateTime dateTime, TemporalKind kind, boolean matrix,
-                                                 boolean withPatterns) {
-        var rows = new ArrayList<LocaleProperty>();
+    public static List<LocaleProperty> styleRows(final ZonedDateTime dateTime, final TemporalKind kind,
+                                                 final boolean matrix,
+                                                 final boolean withPatterns) {
+        final var rows = new ArrayList<LocaleProperty>();
         if (matrix) {
-            for (var dateStyle : STYLES) {
-                for (var timeStyle : STYLES) {
+            for (final var dateStyle : STYLES) {
+                for (final var timeStyle : STYLES) {
                     addStyle(rows, dateTime, kind, dateStyle, timeStyle, withPatterns);
                 }
             }
         } else {
-            for (var dateStyle : STYLES) {
+            for (final var dateStyle : STYLES) {
                 addStyle(rows, dateTime, kind, dateStyle, null, withPatterns);
             }
-            for (var timeStyle : STYLES) {
+            for (final var timeStyle : STYLES) {
                 addStyle(rows, dateTime, kind, null, timeStyle, withPatterns);
             }
         }
         return rows;
     }
 
-    private static void addStyle(List<LocaleProperty> rows, ZonedDateTime dateTime, TemporalKind kind,
-                                 FormatStyle dateStyle, FormatStyle timeStyle, boolean withPatterns) {
-        String labelKey;
-        List<String> args;
-        String factory;
+    private static void addStyle(final List<LocaleProperty> rows, final ZonedDateTime dateTime, final TemporalKind kind,
+                                 final FormatStyle dateStyle, final FormatStyle timeStyle, final boolean withPatterns) {
+        final String labelKey;
+        final List<String> args;
+        final String factory;
         if (dateStyle != null && timeStyle != null) {
             labelKey = "datetime.row.dateTime";
             args = List.of(dateStyle.name(), timeStyle.name());
@@ -95,10 +96,12 @@ public final class DateTimeFormats {
             args = List.of(timeStyle.name());
             factory = "ofLocalizedTime(FormatStyle." + timeStyle + ")";
         }
-        var formatter = dateStyle != null && timeStyle != null
+        final var formatter = dateStyle != null && timeStyle != null
                 ? DateTimeFormatter.ofLocalizedDateTime(dateStyle, timeStyle)
-                : dateStyle != null ? DateTimeFormatter.ofLocalizedDate(dateStyle) : DateTimeFormatter.ofLocalizedTime(timeStyle);
-        var temporal = kind.from(dateTime);
+                : dateStyle != null
+                        ? DateTimeFormatter.ofLocalizedDate(dateStyle)
+                        : DateTimeFormatter.ofLocalizedTime(timeStyle);
+        final var temporal = kind.from(dateTime);
         rows.add(LocaleProperty.of(labelKey, args,
                 locale -> formatter.localizedBy(locale).format(temporal),
                 locale -> code(dateTime, locale,
@@ -106,7 +109,7 @@ public final class DateTimeFormats {
                         "        .localizedBy(locale)",
                         "        .format(" + kind.expression() + ");")));
         if (withPatterns) {
-            var styleArgs = (dateStyle == null ? "null" : "FormatStyle." + dateStyle) + ", "
+            final var styleArgs = (dateStyle == null ? "null" : "FormatStyle." + dateStyle) + ", "
                     + (timeStyle == null ? "null" : "FormatStyle." + timeStyle);
             rows.add(LocaleProperty.of("datetime.row.pattern",
                     locale -> DateTimeFormatterBuilder.getLocalizedDateTimePattern(
@@ -123,9 +126,9 @@ public final class DateTimeFormats {
     /// @param skeletons the skeletons, for example `yMMMEd`
     /// @return the rows
     /// @see DateTimeFormatter#ofLocalizedPattern(String)
-    public static List<LocaleProperty> skeletonRows(ZonedDateTime dateTime, List<String> skeletons) {
-        var rows = new ArrayList<LocaleProperty>();
-        for (var skeleton : skeletons) {
+    public static List<LocaleProperty> skeletonRows(final ZonedDateTime dateTime, final List<String> skeletons) {
+        final var rows = new ArrayList<LocaleProperty>();
+        for (final var skeleton : skeletons) {
             rows.add(LocaleProperty.literal(skeleton,
                     locale -> DateTimeFormatter.ofLocalizedPattern(skeleton).localizedBy(locale).format(dateTime),
                     locale -> code(dateTime, locale,
@@ -148,19 +151,20 @@ public final class DateTimeFormats {
     /// @param pattern  the custom pattern, or `null` to show only the reference
     /// @return the rows
     /// @see DateTimeFormatter#ofPattern(String)
-    public static List<LocaleProperty> patternRows(ZonedDateTime dateTime, String pattern) {
-        var rows = new ArrayList<LocaleProperty>();
+    public static List<LocaleProperty> patternRows(final ZonedDateTime dateTime, final String pattern) {
+        final var rows = new ArrayList<LocaleProperty>();
         if (pattern != null && !pattern.isEmpty()) {
             rows.add(patternRow(dateTime, pattern, null));
         }
-        for (var letter : LETTERS) {
+        for (final var letter : LETTERS) {
             rows.add(patternRow(dateTime, letter.pattern(), letter.descriptionKey()));
         }
         return rows;
     }
 
-    private static LocaleProperty patternRow(ZonedDateTime dateTime, String pattern, String descriptionKey) {
-        var formatter = DateTimeFormatter.ofPattern(pattern);
+    private static LocaleProperty patternRow(final ZonedDateTime dateTime, final String pattern,
+                                             final String descriptionKey) {
+        final var formatter = DateTimeFormatter.ofPattern(pattern);
         return LocaleProperty.literal(pattern, descriptionKey,
                 locale -> formatter.localizedBy(locale).format(dateTime),
                 locale -> code(dateTime, locale,
@@ -169,8 +173,8 @@ public final class DateTimeFormats {
                         "        .format(zonedDateTime);"));
     }
 
-    static String code(ZonedDateTime dateTime, Locale locale, String... lines) {
-        var all = new ArrayList<String>();
+    static String code(final ZonedDateTime dateTime, final Locale locale, final String... lines) {
+        final var all = new ArrayList<String>();
         all.add(JavaCode.zonedDateTime(dateTime));
         all.addAll(List.of(lines));
         return JavaCode.withLocale(locale, all.toArray(String[]::new));

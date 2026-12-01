@@ -6,9 +6,12 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.ParsePosition;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.function.Function;
 
 import name.ulbricht.locale.explorer.text.CodePoints;
@@ -28,7 +31,7 @@ public final class NumberFormats {
 
         private final String code;
 
-        Kind(String code) {
+        Kind(final String code) {
             this.code = code;
         }
 
@@ -36,7 +39,7 @@ public final class NumberFormats {
         ///
         /// @param locale the locale
         /// @return a new format
-        public NumberFormat create(Locale locale) {
+        public NumberFormat create(final Locale locale) {
             return switch (this) {
                 case NUMBER -> NumberFormat.getNumberInstance(locale);
                 case INTEGER -> NumberFormat.getIntegerInstance(locale);
@@ -50,7 +53,7 @@ public final class NumberFormats {
         ///
         /// @return the expression
         public String code() {
-            return code;
+            return this.code;
         }
     }
 
@@ -60,11 +63,14 @@ public final class NumberFormats {
 
     /// Numbering systems offered in the digits tab, with the expected zero digit or `0` for
     /// algorithmic systems that have no zero digit.
-    public static final Map<String, Integer> NUMBERING_SYSTEMS = orderedMap(
-            "latn", 0x0030, "arab", 0x0660, "arabext", 0x06F0, "beng", 0x09E6, "deva", 0x0966,
-            "fullwide", 0xFF10, "gujr", 0x0AE6, "guru", 0x0A66, "hanidec", 0x3007, "khmr", 0x17E0,
-            "knda", 0x0CE6, "laoo", 0x0ED0, "mlym", 0x0D66, "mymr", 0x1040, "orya", 0x0B66,
-            "tamldec", 0x0BE6, "telu", 0x0C66, "thai", 0x0E50, "tibt", 0x0F20, "hant", 0, "roman", 0);
+    public static final SequencedMap<String, Integer> NUMBERING_SYSTEMS = orderedMap(List.of(
+            Map.entry("latn", 0x0030), Map.entry("arab", 0x0660), Map.entry("arabext", 0x06F0),
+            Map.entry("beng", 0x09E6), Map.entry("deva", 0x0966), Map.entry("fullwide", 0xFF10),
+            Map.entry("gujr", 0x0AE6), Map.entry("guru", 0x0A66), Map.entry("hanidec", 0x3007),
+            Map.entry("khmr", 0x17E0), Map.entry("knda", 0x0CE6), Map.entry("laoo", 0x0ED0),
+            Map.entry("mlym", 0x0D66), Map.entry("mymr", 0x1040), Map.entry("orya", 0x0B66),
+            Map.entry("tamldec", 0x0BE6), Map.entry("telu", 0x0C66), Map.entry("thai", 0x0E50),
+            Map.entry("tibt", 0x0F20), Map.entry("hant", 0), Map.entry("roman", 0)));
 
     private NumberFormats() {
     }
@@ -76,13 +82,14 @@ public final class NumberFormats {
     /// @param value   the value to format
     /// @param options the options applied to each format
     /// @return the rows
-    public static List<LocaleProperty> formatRows(Number value, NumberOptions options) {
+    public static List<LocaleProperty> formatRows(final Number value, final NumberOptions options) {
         return List.of(
                 formatRow("number.format.number", value, options, NumberFormat::getNumberInstance,
                         "NumberFormat.getNumberInstance(locale)"),
                 // The integer instance keeps its own fraction digits (none); only the other options apply.
                 formatRow("number.format.integer", value,
-                        new NumberOptions(options.minimumIntegerDigits(), 0, 0, options.roundingMode(), options.grouping()),
+                        new NumberOptions(options.minimumIntegerDigits(), 0, 0, options.roundingMode(),
+                                options.grouping()),
                         NumberFormat::getIntegerInstance, "NumberFormat.getIntegerInstance(locale)"),
                 formatRow("number.format.percent", value, options, NumberFormat::getPercentInstance,
                         "NumberFormat.getPercentInstance(locale)"),
@@ -97,8 +104,8 @@ public final class NumberFormats {
                         "NumberFormat.getCompactNumberInstance(locale, NumberFormat.Style.SHORT)"));
     }
 
-    private static LocaleProperty formatRow(String labelKey, Number value, NumberOptions options,
-                                            Function<Locale, NumberFormat> factory, String factoryCode) {
+    private static LocaleProperty formatRow(final String labelKey, final Number value, final NumberOptions options,
+                                            final Function<Locale, NumberFormat> factory, final String factoryCode) {
         return LocaleProperty.of(labelKey,
                 locale -> options.applyTo(factory.apply(locale)).format(value),
                 locale -> JavaCode.withLocale(locale,
@@ -117,7 +124,8 @@ public final class NumberFormats {
                 symbol("getDecimalSeparator", symbols -> String.valueOf(symbols.getDecimalSeparator())),
                 symbol("getGroupingSeparator", symbols -> String.valueOf(symbols.getGroupingSeparator())),
                 symbol("getMonetaryDecimalSeparator", symbols -> String.valueOf(symbols.getMonetaryDecimalSeparator())),
-                symbol("getMonetaryGroupingSeparator", symbols -> String.valueOf(symbols.getMonetaryGroupingSeparator())),
+                symbol("getMonetaryGroupingSeparator",
+                        symbols -> String.valueOf(symbols.getMonetaryGroupingSeparator())),
                 symbol("getMinusSign", symbols -> String.valueOf(symbols.getMinusSign())),
                 symbol("getPercent", symbols -> String.valueOf(symbols.getPercent())),
                 symbol("getPerMill", symbols -> String.valueOf(symbols.getPerMill())),
@@ -130,10 +138,10 @@ public final class NumberFormats {
                 symbol("getInternationalCurrencySymbol", DecimalFormatSymbols::getInternationalCurrencySymbol));
     }
 
-    private static LocaleProperty symbol(String method, Function<DecimalFormatSymbols, String> getter) {
+    private static LocaleProperty symbol(final String method, final Function<DecimalFormatSymbols, String> getter) {
         return LocaleProperty.literal(method + "()",
                 locale -> {
-                    var text = getter.apply(DecimalFormatSymbols.getInstance(locale));
+                    final var text = getter.apply(DecimalFormatSymbols.getInstance(locale));
                     return text + "   " + CodePoints.describe(text);
                 },
                 locale -> JavaCode.withLocale(locale, "DecimalFormatSymbols.getInstance(locale)." + method + "();"));
@@ -148,20 +156,20 @@ public final class NumberFormats {
     /// @param localized `true` if the custom pattern uses the locale's symbols
     /// @return the rows
     /// @throws IllegalArgumentException if the custom pattern is invalid for a non-localized pattern
-    public static List<LocaleProperty> patternRows(Number value, String pattern, boolean localized) {
-        var rows = new ArrayList<LocaleProperty>();
+    public static List<LocaleProperty> patternRows(final Number value, final String pattern, final boolean localized) {
+        final var rows = new ArrayList<LocaleProperty>();
         if (pattern != null && !pattern.isEmpty()) {
             if (!localized) {
                 new DecimalFormat(pattern);
             }
-            var apply = localized ? "applyLocalizedPattern" : "applyPattern";
+            final var apply = localized ? "applyLocalizedPattern" : "applyPattern";
             rows.add(LocaleProperty.literal(pattern,
                     locale -> customFormat(pattern, localized, locale).format(value),
                     locale -> JavaCode.withLocale(locale,
                             "var format = new DecimalFormat(\"\", DecimalFormatSymbols.getInstance(locale));",
                             "format." + apply + "(" + JavaCode.string(pattern) + ");",
                             "format.format(" + NumberOptions.literal(value) + ");")));
-            var negated = negate(value);
+            final var negated = negate(value);
             rows.add(LocaleProperty.literal(pattern + "  (" + negated + ")",
                     locale -> customFormat(pattern, localized, locale).format(negated),
                     locale -> JavaCode.withLocale(locale,
@@ -169,19 +177,20 @@ public final class NumberFormats {
                             "format." + apply + "(" + JavaCode.string(pattern) + ");",
                             "format.format(" + NumberOptions.literal(negated) + ");")));
         }
-        for (var kind : List.of(Kind.NUMBER, Kind.INTEGER, Kind.PERCENT, Kind.CURRENCY)) {
+        for (final var kind : List.of(Kind.NUMBER, Kind.INTEGER, Kind.PERCENT, Kind.CURRENCY)) {
             rows.add(LocaleProperty.of("number.pattern.toPattern", List.of(kind.name()),
                     locale -> ((DecimalFormat) kind.create(locale)).toPattern(),
                     locale -> JavaCode.withLocale(locale, "((DecimalFormat) " + kind.code() + ").toPattern();")));
             rows.add(LocaleProperty.of("number.pattern.toLocalizedPattern", List.of(kind.name()),
                     locale -> ((DecimalFormat) kind.create(locale)).toLocalizedPattern(),
-                    locale -> JavaCode.withLocale(locale, "((DecimalFormat) " + kind.code() + ").toLocalizedPattern();")));
+                    locale -> JavaCode.withLocale(locale,
+                            "((DecimalFormat) " + kind.code() + ").toLocalizedPattern();")));
         }
         return rows;
     }
 
-    private static DecimalFormat customFormat(String pattern, boolean localized, Locale locale) {
-        var format = new DecimalFormat("", DecimalFormatSymbols.getInstance(locale));
+    private static DecimalFormat customFormat(final String pattern, final boolean localized, final Locale locale) {
+        final var format = new DecimalFormat("", DecimalFormatSymbols.getInstance(locale));
         if (localized) {
             format.applyLocalizedPattern(pattern);
         } else {
@@ -190,7 +199,7 @@ public final class NumberFormats {
         return format;
     }
 
-    private static Number negate(Number value) {
+    private static Number negate(final Number value) {
         return value instanceof BigDecimal decimal ? decimal.negate() : -value.doubleValue();
     }
 
@@ -200,11 +209,12 @@ public final class NumberFormats {
     ///
     /// @param maximumFractionDigits the maximum number of fraction digits
     /// @return the rows
-    public static List<LocaleProperty> compactRows(int maximumFractionDigits) {
+    public static List<LocaleProperty> compactRows(final int maximumFractionDigits) {
         return COMPACT_VALUES.stream()
                 .map(value -> LocaleProperty.literal(String.valueOf(value),
                         locale -> compact(locale, NumberFormat.Style.SHORT, maximumFractionDigits).format(value)
-                                + "   ·   " + compact(locale, NumberFormat.Style.LONG, maximumFractionDigits).format(value),
+                                + "   ·   "
+                                + compact(locale, NumberFormat.Style.LONG, maximumFractionDigits).format(value),
                         locale -> JavaCode.withLocale(locale,
                                 "var format = NumberFormat.getCompactNumberInstance(locale, NumberFormat.Style.SHORT);",
                                 "format.setMaximumFractionDigits(" + maximumFractionDigits + ");",
@@ -213,8 +223,9 @@ public final class NumberFormats {
                 .toList();
     }
 
-    private static NumberFormat compact(Locale locale, NumberFormat.Style style, int maximumFractionDigits) {
-        var format = NumberFormat.getCompactNumberInstance(locale, style);
+    private static NumberFormat compact(final Locale locale, final NumberFormat.Style style,
+                                        final int maximumFractionDigits) {
+        final var format = NumberFormat.getCompactNumberInstance(locale, style);
         format.setMaximumFractionDigits(maximumFractionDigits);
         return format;
     }
@@ -227,12 +238,13 @@ public final class NumberFormats {
     ///
     /// @param value the value to format
     /// @return the rows
-    public static List<LocaleProperty> numberingRows(Number value) {
+    public static List<LocaleProperty> numberingRows(final Number value) {
         return NUMBERING_SYSTEMS.entrySet().stream()
                 .map(entry -> LocaleProperty.literal("-u-nu-" + entry.getKey(),
                                 locale -> NumberFormat.getInstance(withNumbering(locale, entry.getKey())).format(value),
                                 locale -> JavaCode.withLocale(withNumbering(locale, entry.getKey()),
-                                        "NumberFormat.getInstance(locale).format(" + NumberOptions.literal(value) + ");",
+                                        "NumberFormat.getInstance(locale).format("
+                                                + NumberOptions.literal(value) + ");",
                                         "DecimalFormatSymbols.getInstance(locale).getZeroDigit();"))
                         .withHighlight(locale -> !isSupported(locale, entry.getKey())))
                 .toList();
@@ -243,12 +255,13 @@ public final class NumberFormats {
     /// @param locale the locale
     /// @param system the numbering system, for example `arab`
     /// @return `true` if the zero digit is the one of the numbering system
-    public static boolean isSupported(Locale locale, String system) {
-        var expected = NUMBERING_SYSTEMS.getOrDefault(system, 0);
-        return expected != 0 && DecimalFormatSymbols.getInstance(withNumbering(locale, system)).getZeroDigit() == expected;
+    public static boolean isSupported(final Locale locale, final String system) {
+        final var expected = NUMBERING_SYSTEMS.getOrDefault(system, 0);
+        return expected != 0
+                && DecimalFormatSymbols.getInstance(withNumbering(locale, system)).getZeroDigit() == expected;
     }
 
-    private static Locale withNumbering(Locale locale, String system) {
+    private static Locale withNumbering(final Locale locale, final String system) {
         return new Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", system).build();
     }
 
@@ -261,8 +274,9 @@ public final class NumberFormats {
     /// @param strict      whether the format parses strictly
     /// @param integerOnly whether only the integer part is parsed
     /// @return the rows
-    public static List<LocaleProperty> parseRows(String text, Kind kind, boolean strict, boolean integerOnly) {
-        Function<Locale, String> code = locale -> JavaCode.withLocale(locale,
+    public static List<LocaleProperty> parseRows(final String text, final Kind kind, final boolean strict,
+                                                 final boolean integerOnly) {
+        final Function<Locale, String> code = locale -> JavaCode.withLocale(locale,
                 "var format = " + kind.code() + ";",
                 "format.setStrict(" + strict + ");",
                 "format.setParseIntegerOnly(" + integerOnly + ");",
@@ -272,11 +286,13 @@ public final class NumberFormats {
                 "position.getErrorIndex();");
         return List.of(
                 LocaleProperty.of("number.parse.result", locale -> {
-                    var result = parse(text, kind, strict, integerOnly, locale);
-                    return result.number() == null ? "–" : result.number() + "  (" + result.number().getClass().getSimpleName() + ")";
+                    final var result = parse(text, kind, strict, integerOnly, locale);
+                    return result.number() == null
+                            ? "–"
+                            : result.number() + "  (" + result.number().getClass().getSimpleName() + ")";
                 }, code).withHighlight(locale -> parse(text, kind, strict, integerOnly, locale).partial()),
                 LocaleProperty.of("number.parse.position", locale -> {
-                    var result = parse(text, kind, strict, integerOnly, locale);
+                    final var result = parse(text, kind, strict, integerOnly, locale);
                     return "index " + result.index() + " · errorIndex " + result.errorIndex()
                             + (result.partial() ? " · \"" + text.substring(result.index()) + "\"" : "");
                 }, code),
@@ -302,21 +318,24 @@ public final class NumberFormats {
     /// @param integerOnly whether only the integer part is parsed
     /// @param locale      the locale
     /// @return the outcome
-    public static ParseResult parse(String text, Kind kind, boolean strict, boolean integerOnly, Locale locale) {
-        var format = kind.create(locale);
+    public static ParseResult parse(final String text, final Kind kind, final boolean strict, final boolean integerOnly,
+                                    final Locale locale) {
+        final var format = kind.create(locale);
         format.setStrict(strict);
         format.setParseIntegerOnly(integerOnly);
-        var position = new ParsePosition(0);
-        var number = format.parse(text, position);
-        var partial = number != null && position.getIndex() < text.length();
+        final var position = new ParsePosition(0);
+        final var number = format.parse(text, position);
+        final var partial = number != null && position.getIndex() < text.length();
         return new ParseResult(number, position.getIndex(), position.getErrorIndex(), partial);
     }
 
-    private static Map<String, Integer> orderedMap(Object... keysAndValues) {
-        var map = new java.util.LinkedHashMap<String, Integer>();
-        for (var i = 0; i < keysAndValues.length; i += 2) {
-            map.put((String) keysAndValues[i], (Integer) keysAndValues[i + 1]);
+    private static SequencedMap<String, Integer> orderedMap(final List<Map.Entry<String, Integer>> entries) {
+        final var map = new LinkedHashMap<String, Integer>();
+        for (final var entry : entries) {
+            if (map.putIfAbsent(entry.getKey(), entry.getValue()) != null) {
+                throw new IllegalArgumentException("Duplicate numbering system: " + entry.getKey());
+            }
         }
-        return java.util.Collections.unmodifiableMap(map);
+        return Collections.unmodifiableSequencedMap(map);
     }
 }

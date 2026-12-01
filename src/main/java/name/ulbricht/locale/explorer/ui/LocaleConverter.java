@@ -14,25 +14,25 @@ final class LocaleConverter extends StringConverter<Locale> {
 
     private final Locale displayLocale;
 
-    LocaleConverter(Locale displayLocale) {
+    LocaleConverter(final Locale displayLocale) {
         this.displayLocale = displayLocale;
     }
 
     @Override
-    public String toString(Locale locale) {
+    public String toString(final Locale locale) {
         if (locale == null) {
             return "";
         }
-        return locale.toLanguageTag() + SEPARATOR + locale.getDisplayName(displayLocale);
+        return locale.toLanguageTag() + SEPARATOR + locale.getDisplayName(this.displayLocale);
     }
 
     @Override
-    public Locale fromString(String text) {
+    public Locale fromString(final String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        var tag = text.strip().split("\\s+", 2)[0];
-        var locale = Locale.forLanguageTag(tag);
+        final var tag = text.strip().split("\\s+", 2)[0];
+        final var locale = Locale.forLanguageTag(tag);
         return locale.getLanguage().isEmpty() ? null : locale;
     }
 }

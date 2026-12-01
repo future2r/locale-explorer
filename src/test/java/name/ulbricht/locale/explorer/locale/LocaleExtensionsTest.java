@@ -20,13 +20,13 @@ class LocaleExtensionsTest {
 
     @Test
     void appliesAndRemovesKeywords() {
-        var keywords = new LinkedHashMap<String, String>();
+        final var keywords = new LinkedHashMap<String, String>();
         keywords.put("ca", "japanese");
         keywords.put("nu", " arab ");
-        var extended = LocaleExtensions.apply(DE, keywords);
+        final var extended = LocaleExtensions.apply(DE, keywords);
         assertEquals("de-DE-u-ca-japanese-nu-arab", extended.toLanguageTag());
 
-        var removed = LocaleExtensions.apply(extended, Map.of("ca", ""));
+        final var removed = LocaleExtensions.apply(extended, Map.of("ca", ""));
         assertEquals("de-DE-u-nu-arab", removed.toLanguageTag());
     }
 
@@ -37,7 +37,7 @@ class LocaleExtensionsTest {
 
     @Test
     void suggestionsExistForEveryKey() {
-        for (var key : LocaleExtensions.KEYS) {
+        for (final var key : LocaleExtensions.KEYS) {
             assertFalse(LocaleExtensions.suggestedValues(key).isEmpty(), key);
         }
         assertTrue(LocaleExtensions.suggestedValues("ca").contains("japanese"));
@@ -47,10 +47,12 @@ class LocaleExtensionsTest {
 
     @Test
     void previewShowsEffectOfExtensions() {
-        var dateTime = ZonedDateTime.of(2026, 11, 24, 14, 35, 7, 0, ZoneId.of("Europe/Berlin"));
-        var rows = LocaleExtensions.previewRows(dateTime);
-        var number = rows.stream().filter(row -> row.labelKey().equals("preview.number")).findFirst().orElseThrow();
-        var firstDay = rows.stream().filter(row -> row.labelKey().equals("preview.firstDay")).findFirst().orElseThrow();
+        final var dateTime = ZonedDateTime.of(2026, 11, 24, 14, 35, 7, 0, ZoneId.of("Europe/Berlin"));
+        final var rows = LocaleExtensions.previewRows(dateTime);
+        final var number = rows.stream().filter(row -> row.labelKey().equals("preview.number"))
+                .findFirst().orElseThrow();
+        final var firstDay = rows.stream().filter(row -> row.labelKey().equals("preview.firstDay"))
+                .findFirst().orElseThrow();
 
         assertEquals("-1.234.567,891", number.value().apply(DE));
         assertTrue(number.value().apply(Locale.forLanguageTag("de-DE-u-nu-arab")).contains("١"));

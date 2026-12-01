@@ -35,7 +35,7 @@ public final class Locales {
     ///
     /// @param tags the tags, for example `"en-US, ar-EG"`; may be `null`
     /// @return an unmodifiable list of locales in the given order
-    public static List<Locale> parseTags(String tags) {
+    public static List<Locale> parseTags(final String tags) {
         if (tags == null || tags.isBlank()) {
             return List.of();
         }
@@ -52,7 +52,7 @@ public final class Locales {
     ///
     /// @param locales the locales
     /// @return the tags, for example `"en-US,ar-EG"`
-    public static String formatTags(List<Locale> locales) {
+    public static String formatTags(final List<Locale> locales) {
         return locales.stream()
                 .filter(Objects::nonNull)
                 .map(Locale::toLanguageTag)
@@ -68,7 +68,7 @@ public final class Locales {
     /// @param available the available locales, for example from `DateFormat.getAvailableLocales()`
     /// @param locale    the locale
     /// @return whether the locale or the locale without extensions is available
-    public static boolean isAvailable(Collection<Locale> available, Locale locale) {
+    public static boolean isAvailable(final Collection<Locale> available, final Locale locale) {
         return available.contains(locale) || available.contains(locale.stripExtensions());
     }
 
@@ -77,7 +77,7 @@ public final class Locales {
     /// @param variable the name of the boolean variable the code declares
     /// @param call     the call returning the available locales, for example `DateFormat.getAvailableLocales()`
     /// @return the code, using a variable `locale`
-    public static String isAvailableCode(String variable, String call) {
+    public static String isAvailableCode(final String variable, final String call) {
         return "var " + variable + " = Arrays.asList(" + call + ").contains(locale)\n"
                 + "        || Arrays.asList(" + call + ").contains(locale.stripExtensions());";
     }

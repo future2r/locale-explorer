@@ -25,7 +25,7 @@ class UiLanguageTest {
 
     @Test
     void fromTagRoundTrips() {
-        for (var language : UiLanguage.values()) {
+        for (final var language : UiLanguage.values()) {
             assertEquals(Optional.of(language), UiLanguage.fromTag(language.tag()));
         }
         assertEquals(Optional.empty(), UiLanguage.fromTag(null));
@@ -34,7 +34,7 @@ class UiLanguageTest {
 
     @Test
     void onlyArabicIsRightToLeft() {
-        for (var language : UiLanguage.values()) {
+        for (final var language : UiLanguage.values()) {
             assertEquals(language == UiLanguage.ARABIC, language.isRightToLeft(), language.name());
         }
     }

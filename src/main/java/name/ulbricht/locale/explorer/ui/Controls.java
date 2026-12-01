@@ -31,11 +31,11 @@ final class Controls {
     /// Copies a text to the system clipboard; empty texts are ignored.
     ///
     /// @param text the text, may be `null`
-    static void copyToClipboard(String text) {
+    static void copyToClipboard(final String text) {
         if (text == null || text.isEmpty()) {
             return;
         }
-        var content = new ClipboardContent();
+        final var content = new ClipboardContent();
         content.putString(text);
         Clipboard.getSystemClipboard().setContent(content);
     }
@@ -44,8 +44,8 @@ final class Controls {
     ///
     /// @param label   the error label
     /// @param message the message, or `null` to hide the label
-    static void showError(Label label, String message) {
-        var visible = message != null;
+    static void showError(final Label label, final String message) {
+        final var visible = message != null;
         label.setText(visible ? message : "");
         label.setVisible(visible);
         label.setManaged(visible);
@@ -56,15 +56,15 @@ final class Controls {
     /// @param toText turns a value into its display text
     /// @param <T>    the value type
     /// @return the converter; `fromString` is not supported
-    static <T> StringConverter<T> readOnly(Function<T, String> toText) {
+    static <T> StringConverter<T> readOnly(final Function<T, String> toText) {
         return new StringConverter<>() {
             @Override
-            public String toString(T value) {
+            public String toString(final T value) {
                 return value == null ? "" : toText.apply(value);
             }
 
             @Override
-            public T fromString(String text) {
+            public T fromString(final String text) {
                 throw new UnsupportedOperationException();
             }
         };
@@ -80,16 +80,16 @@ final class Controls {
     /// @param min     the smallest value
     /// @param max     the largest value
     /// @param initial the initial value
-    static void integerSpinner(Spinner<Integer> spinner, int min, int max, int initial) {
-        var factory = new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, initial);
+    static void integerSpinner(final Spinner<Integer> spinner, final int min, final int max, final int initial) {
+        final var factory = new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, initial);
         factory.setConverter(new StringConverter<>() {
             @Override
-            public String toString(Integer value) {
+            public String toString(final Integer value) {
                 return value == null ? "" : value.toString();
             }
 
             @Override
-            public Integer fromString(String text) {
+            public Integer fromString(final String text) {
                 try {
                     return Math.clamp(Long.parseLong(text.strip()), min, max);
                 } catch (NumberFormatException _) {
@@ -98,7 +98,7 @@ final class Controls {
             }
         });
         spinner.setValueFactory(factory);
-        var editor = spinner.getEditor();
+        final var editor = spinner.getEditor();
         editor.setTextFormatter(new TextFormatter<String>(change ->
                 change.getControlNewText().matches("\\d{0,10}") ? change : null));
         editor.focusedProperty().subscribe(focused -> {
@@ -116,8 +116,8 @@ final class Controls {
     ///
     /// @param node the node showing the text
     /// @param text the text, may be `null`
-    static void applyScriptFont(Node node, String text) {
-        var style = scriptFontStyle(text);
+    static void applyScriptFont(final Node node, final String text) {
+        final var style = scriptFontStyle(text);
         if (!style.equals(node.getStyle())) {
             node.setStyle(style);
         }
@@ -130,8 +130,8 @@ final class Controls {
     ///
     /// @param control the control, typically a table cell
     /// @param text    the text, or `null` for no tooltip
-    static void showTooltip(Control control, String text) {
-        var tooltip = control.getTooltip();
+    static void showTooltip(final Control control, final String text) {
+        final var tooltip = control.getTooltip();
         if (text == null) {
             control.setTooltip(null);
         } else if (tooltip == null) {
@@ -148,19 +148,19 @@ final class Controls {
     ///
     /// @param text the text
     /// @return the tooltip
-    static Tooltip tooltip(String text) {
-        var tooltip = new Tooltip(text);
+    static Tooltip tooltip(final String text) {
+        final var tooltip = new Tooltip(text);
         tooltip.setStyle(scriptFontStyle(text));
         return tooltip;
     }
 
-    private static String scriptFontStyle(String text) {
+    private static String scriptFontStyle(final String text) {
         return SCRIPT_FONTS.familyFor(text, Controls::isInstalled)
                 .map("-fx-font-family: \"%s\";"::formatted)
                 .orElse("");
     }
 
-    private static boolean isInstalled(String family) {
+    private static boolean isInstalled(final String family) {
         if (installedFamilies == null) {
             installedFamilies = Set.copyOf(Font.getFamilies());
         }

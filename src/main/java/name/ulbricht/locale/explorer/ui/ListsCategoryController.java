@@ -5,6 +5,7 @@ import static name.ulbricht.locale.explorer.ui.Controls.showError;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
@@ -117,7 +118,7 @@ public final class ListsCategoryController implements CategoryController {
     /// Creates the controller.
     ///
     /// @param context the category context
-    public ListsCategoryController(CategoryContext context) {
+    public ListsCategoryController(final CategoryContext context) {
         this.context = context;
         this.state = context.state();
         this.resources = context.resources();
@@ -125,35 +126,35 @@ public final class ListsCategoryController implements CategoryController {
 
     @Override
     public void dispose() {
-        subscriptions.forEach(Subscription::unsubscribe);
-        subscriptions.clear();
+        this.subscriptions.forEach(Subscription::unsubscribe);
+        this.subscriptions.clear();
     }
 
     @FXML
     private void initialize() {
-        var format = resources.getString("number.format");
-        lists = new LocaleTable(listTable, format, context);
-        messages = new LocaleTable(messageTable, format, context);
-        cases = new LocaleTable(caseTable, resources.getString("case.word"), context);
-        formats = new LocaleTable(formatTable, resources.getString("format.pattern"), context);
+        final var format = this.resources.getString("number.format");
+        this.lists = new LocaleTable(this.listTable, format, this.context);
+        this.messages = new LocaleTable(this.messageTable, format, this.context);
+        this.cases = new LocaleTable(this.caseTable, this.resources.getString("case.word"), this.context);
+        this.formats = new LocaleTable(this.formatTable, this.resources.getString("format.pattern"), this.context);
 
         initLists();
         initMessages();
         initCases();
         initFormats();
 
-        subscriptions.add(state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
-        subscriptions.add(state.getCompareLocales().subscribe(this::updateLocales));
-        subscriptions.add(state.dateTimeProperty().subscribe((_, _) -> updateDateTimeDependent()));
-        subscriptions.add(state.zoneProperty().subscribe((_, _) -> updateDateTimeDependent()));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> updateLocales()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe((_, _) -> updateDateTimeDependent()));
+        this.subscriptions.add(this.state.zoneProperty().subscribe((_, _) -> updateDateTimeDependent()));
         updateLocales();
     }
 
     private void updateLocales() {
-        var locales = state.columnLocales();
-        lists.setLocales(locales);
-        messages.setLocales(locales);
-        formats.setLocales(locales);
+        final var locales = this.state.columnLocales();
+        this.lists.setLocales(locales);
+        this.messages.setLocales(locales);
+        this.formats.setLocales(locales);
         updateCaseLocales();
     }
 
@@ -162,36 +163,37 @@ public final class ListsCategoryController implements CategoryController {
         updateFormats();
     }
 
-    private static String text(ComboBox<String> box) {
-        return box.getValue() == null ? "" : box.getValue();
+    private static String text(final ComboBox<String> box) {
+        return Objects.requireNonNullElse(box.getValue(), "");
     }
 
     // --- ListFormat --------------------------------------------------------------------------
 
     private void initLists() {
-        itemSuggestions = SuggestionBox.install(itemsBox, context, "list.items", ITEM_SUGGESTIONS, value -> {
-            updateLists();
-            itemSuggestions.remember(value);
-        });
-        itemSuggestions.setValue(DEFAULT_ITEMS);
+        this.itemSuggestions = SuggestionBox.install(this.itemsBox, this.context, "list.items",
+                ITEM_SUGGESTIONS, value -> {
+                    updateLists();
+                    this.itemSuggestions.remember(value);
+                });
+        this.itemSuggestions.setValue(DEFAULT_ITEMS);
     }
 
     private void updateLists() {
-        lists.setRows(TextFormats.listRows(TextFormats.items(text(itemsBox))));
+        this.lists.setRows(TextFormats.listRows(TextFormats.items(text(this.itemsBox))));
     }
 
     // --- MessageFormat -----------------------------------------------------------------------
 
     private void initMessages() {
-        messagePatternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        messagePatternBox.getStyleClass().add("mono");
-        messageSuggestions = SuggestionBox.install(messagePatternBox, context, "message.pattern", MESSAGE_SUGGESTIONS,
-                _ -> updateMessages(true));
-        messageSuggestions.setValue(DEFAULT_MESSAGE);
-        Controls.integerSpinner(countSpinner, 0, Integer.MAX_VALUE, 1234);
-        countSpinner.valueProperty().subscribe((_, _) -> updateMessages(false));
-        nameField.setOnAction(_ -> updateMessages(false));
-        nameField.focusedProperty().subscribe((_, focused) -> {
+        this.messagePatternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.messagePatternBox.getStyleClass().add("mono");
+        this.messageSuggestions = SuggestionBox.install(this.messagePatternBox, this.context, "message.pattern",
+                MESSAGE_SUGGESTIONS, _ -> updateMessages(true));
+        this.messageSuggestions.setValue(DEFAULT_MESSAGE);
+        Controls.integerSpinner(this.countSpinner, 0, Integer.MAX_VALUE, 1234);
+        this.countSpinner.valueProperty().subscribe((_, _) -> updateMessages(false));
+        this.nameField.setOnAction(_ -> updateMessages(false));
+        this.nameField.focusedProperty().subscribe((_, focused) -> {
             if (!focused) {
                 updateMessages(false);
             }
@@ -199,78 +201,85 @@ public final class ListsCategoryController implements CategoryController {
         updateMessages(false);
     }
 
-    private void updateMessages(boolean remember) {
-        if (countSpinner.getValueFactory() == null) {
+    private void updateMessages(final boolean remember) {
+        if (this.countSpinner.getValueFactory() == null) {
             return;
         }
-        var dateTime = state.resolution().resolved();
-        dateLabel.setText(dateTime.toInstant().toString());
-        var pattern = text(messagePatternBox);
+        final var dateTime = this.state.resolution().resolved();
+        this.dateLabel.setText(dateTime.toInstant().toString());
+        final var pattern = text(this.messagePatternBox);
         try {
-            messages.setRows(TextFormats.messageRows(pattern, nameField.getText(), dateTime, countSpinner.getValue()));
-            showError(messageError, null);
+            this.messages.setRows(TextFormats.messageRows(pattern, this.nameField.getText(), dateTime,
+                    this.countSpinner.getValue()));
+            showError(this.messageError, null);
             if (remember) {
-                messageSuggestions.remember(pattern);
+                this.messageSuggestions.remember(pattern);
             }
-        } catch (IllegalArgumentException e) {
-            messages.setRows(List.of());
-            showError(messageError, Messages.format(resources, "message.invalid", e.getMessage()));
+        } catch (final IllegalArgumentException e) {
+            this.messages.setRows(List.of());
+            showError(this.messageError, Messages.format(this.resources, "message.invalid", e.getMessage()));
         }
     }
 
     // --- Case mapping ------------------------------------------------------------------------
 
     private void initCases() {
-        wordSuggestions = SuggestionBox.install(wordsBox, context, "case.words", WORD_SUGGESTIONS, value -> {
-            updateCases();
-            wordSuggestions.remember(value);
-        });
-        wordSuggestions.setValue(DEFAULT_WORDS);
-        caseLocalesBox.getItems().setAll(CaseLocales.values());
-        caseLocalesBox.setConverter(readOnly(value -> resources.getString(value == CaseLocales.FIXED ? "case.locales.fixed" : "common.locales.columns")));
-        caseLocalesBox.setValue(CaseLocales.FIXED);
-        caseLocalesBox.setOnAction(_ -> updateCaseLocales());
+        this.wordSuggestions = SuggestionBox.install(this.wordsBox, this.context, "case.words",
+                WORD_SUGGESTIONS, value -> {
+                    updateCases();
+                    this.wordSuggestions.remember(value);
+                });
+        this.wordSuggestions.setValue(DEFAULT_WORDS);
+        this.caseLocalesBox.getItems().setAll(CaseLocales.values());
+        this.caseLocalesBox.setConverter(readOnly(value -> this.resources.getString(
+                value == CaseLocales.FIXED ? "case.locales.fixed" : "common.locales.columns")));
+        this.caseLocalesBox.setValue(CaseLocales.FIXED);
+        this.caseLocalesBox.setOnAction(_ -> updateCaseLocales());
     }
 
     private void updateCases() {
-        cases.setRows(TextFormats.caseRows(TextFormats.items(text(wordsBox))));
+        this.cases.setRows(TextFormats.caseRows(TextFormats.items(text(this.wordsBox))));
     }
 
     private void updateCaseLocales() {
-        cases.setLocales(caseLocalesBox.getValue() == CaseLocales.COLUMNS ? state.columnLocales() : TextFormats.CASE_LOCALES);
+        this.cases.setLocales(this.caseLocalesBox.getValue() == CaseLocales.COLUMNS
+                ? this.state.columnLocales()
+                : TextFormats.CASE_LOCALES);
     }
 
     // --- String.format -----------------------------------------------------------------------
 
     private void initFormats() {
-        formatBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        formatBox.getStyleClass().add("mono");
-        formatSuggestions = SuggestionBox.install(formatBox, context, "format.pattern", FORMAT_SUGGESTIONS, value -> {
-            if (updateFormats()) {
-                formatSuggestions.remember(value);
-            }
-        });
-        formatSuggestions.setValue(DEFAULT_FORMAT);
+        this.formatBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.formatBox.getStyleClass().add("mono");
+        this.formatSuggestions = SuggestionBox.install(this.formatBox, this.context, "format.pattern",
+                FORMAT_SUGGESTIONS, value -> {
+                    if (updateFormats()) {
+                        this.formatSuggestions.remember(value);
+                    }
+                });
+        this.formatSuggestions.setValue(DEFAULT_FORMAT);
     }
 
     /// Shows the format rows, including the own format string if there is one.
     ///
     /// @return whether the own format string is valid
     private boolean updateFormats() {
-        var dateTime = state.resolution().resolved();
-        formatHint.setText(Messages.format(resources, "format.hint",
+        final var dateTime = this.state.resolution().resolved();
+        this.formatHint.setText(Messages.format(this.resources, "format.hint",
                 String.valueOf(FORMAT_VALUE), dateTime.toString(), FORMAT_TEXT, String.valueOf(FORMAT_NUMBER)));
-        var own = text(formatBox);
-        var error = own.isEmpty() ? Optional.<String>empty()
+        final var own = text(this.formatBox);
+        final var error = own.isEmpty() ? Optional.<String>empty()
                 : TextFormats.formatError(own, FORMAT_VALUE, dateTime, FORMAT_TEXT, FORMAT_NUMBER);
-        showError(formatError, error.map(message -> Messages.format(resources, "format.invalid", message)).orElse(null));
+        showError(this.formatError,
+                error.map(message -> Messages.format(this.resources, "format.invalid", message)).orElse(null));
         // an invalid own format string is not shown as a row; it might not even be formattable
-        var patterns = new ArrayList<String>();
+        final var patterns = new ArrayList<String>();
         if (!own.isEmpty() && error.isEmpty()) {
             patterns.add(own);
         }
         TextFormats.FORMAT_PATTERNS.stream().filter(pattern -> !patterns.contains(pattern)).forEach(patterns::add);
-        formats.setRows(TextFormats.formatRows(patterns, FORMAT_VALUE, dateTime, FORMAT_TEXT, FORMAT_NUMBER));
+        this.formats.setRows(TextFormats.formatRows(patterns, FORMAT_VALUE, dateTime, FORMAT_TEXT, FORMAT_NUMBER));
         return error.isEmpty();
     }
 }

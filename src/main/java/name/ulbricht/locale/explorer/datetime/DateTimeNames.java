@@ -35,7 +35,7 @@ public final class DateTimeNames {
         private final TemporalField field;
         private final String fieldCode;
 
-        Kind(TemporalField field, String fieldCode) {
+        Kind(final TemporalField field, final String fieldCode) {
             this.field = field;
             this.fieldCode = fieldCode;
         }
@@ -61,8 +61,8 @@ public final class DateTimeNames {
         ///
         /// @param sample the sample
         /// @return the number
-        public long number(TemporalAccessor sample) {
-            return sample.getLong(field);
+        public long number(final TemporalAccessor sample) {
+            return sample.getLong(this.field);
         }
 
         /// Returns the localized name.
@@ -72,8 +72,8 @@ public final class DateTimeNames {
         /// @param locale the locale; numbering systems are respected, calendar extensions are not,
         ///               so the name always belongs to the ISO field value shown as number
         /// @return the name
-        public String name(TemporalAccessor sample, TextStyle style, Locale locale) {
-            return new DateTimeFormatterBuilder().appendText(field, style).toFormatter(locale)
+        public String name(final TemporalAccessor sample, final TextStyle style, final Locale locale) {
+            return new DateTimeFormatterBuilder().appendText(this.field, style).toFormatter(locale)
                     .localizedBy(locale).withChronology(IsoChronology.INSTANCE).format(sample);
         }
 
@@ -83,11 +83,12 @@ public final class DateTimeNames {
         /// @param style  the text style
         /// @param locale the locale
         /// @return the code
-        public String code(TemporalAccessor sample, TextStyle style, Locale locale) {
+        public String code(final TemporalAccessor sample, final TextStyle style, final Locale locale) {
             return JavaCode.withLocale(locale,
-                    "var temporal = " + sample.getClass().getSimpleName() + ".parse(" + JavaCode.string(sample.toString()) + ");",
+                    "var temporal = " + sample.getClass().getSimpleName()
+                            + ".parse(" + JavaCode.string(sample.toString()) + ");",
                     "new DateTimeFormatterBuilder()",
-                    "        .appendText(" + fieldCode + ", TextStyle." + style + ")",
+                    "        .appendText(" + this.fieldCode + ", TextStyle." + style + ")",
                     "        .toFormatter(locale)",
                     "        .localizedBy(locale)",
                     "        .withChronology(IsoChronology.INSTANCE)",

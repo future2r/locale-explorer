@@ -52,30 +52,33 @@ public final class TimeZones {
     /// @param zone the zone
     /// @param year the year of the two sample dates
     /// @return the rows
-    public static List<LocaleProperty> nameRows(ZoneId zone, int year) {
-        var january = ZonedDateTime.of(year, 1, 15, 12, 0, 0, 0, zone);
-        var july = ZonedDateTime.of(year, 7, 15, 12, 0, 0, 0, zone);
-        var rows = new ArrayList<LocaleProperty>();
-        for (var pattern : List.of("z", "zzzz", "v", "vvvv", "O", "OOOO", "VV")) {
-            var formatter = DateTimeFormatter.ofPattern(pattern);
+    public static List<LocaleProperty> nameRows(final ZoneId zone, final int year) {
+        final var january = ZonedDateTime.of(year, 1, 15, 12, 0, 0, 0, zone);
+        final var july = ZonedDateTime.of(year, 7, 15, 12, 0, 0, 0, zone);
+        final var rows = new ArrayList<LocaleProperty>();
+        for (final var pattern : List.of("z", "zzzz", "v", "vvvv", "O", "OOOO", "VV")) {
+            final var formatter = DateTimeFormatter.ofPattern(pattern);
             rows.add(LocaleProperty.literal(pattern,
-                    locale -> both(formatter.localizedBy(locale).format(january), formatter.localizedBy(locale).format(july)),
+                    locale -> both(formatter.localizedBy(locale).format(january),
+                            formatter.localizedBy(locale).format(july)),
                     locale -> JavaCode.withLocale(locale,
                             "var zone = ZoneId.of(" + JavaCode.string(zone.getId()) + ");",
-                            "var formatter = DateTimeFormatter.ofPattern(" + JavaCode.string(pattern) + ").localizedBy(locale);",
+                            "var formatter = DateTimeFormatter.ofPattern(" + JavaCode.string(pattern)
+                                    + ").localizedBy(locale);",
                             "formatter.format(ZonedDateTime.of(" + year + ", 1, 15, 12, 0, 0, 0, zone)); // January",
                             "formatter.format(ZonedDateTime.of(" + year + ", 7, 15, 12, 0, 0, 0, zone)); // July")));
         }
-        for (var style : List.of(TextStyle.FULL, TextStyle.SHORT, TextStyle.NARROW)) {
+        for (final var style : List.of(TextStyle.FULL, TextStyle.SHORT, TextStyle.NARROW)) {
             rows.add(LocaleProperty.literal("getDisplayName(" + style + ")",
                     locale -> zone.getDisplayName(style, locale),
                     locale -> JavaCode.withLocale(locale,
-                            "ZoneId.of(" + JavaCode.string(zone.getId()) + ").getDisplayName(TextStyle." + style + ", locale);")));
+                            "ZoneId.of(" + JavaCode.string(zone.getId()) + ").getDisplayName(TextStyle." + style
+                                    + ", locale);")));
         }
         return rows;
     }
 
-    private static String both(String first, String second) {
+    private static String both(final String first, final String second) {
         return first.equals(second) ? first : first + "  /  " + second;
     }
 
@@ -86,9 +89,9 @@ public final class TimeZones {
     /// @param zone    the zone
     /// @param instant the instant
     /// @return the facts
-    public static List<Fact> ruleFacts(ZoneId zone, Instant instant) {
-        var rules = zone.getRules();
-        var zoneCode = "var rules = ZoneId.of(" + JavaCode.string(zone.getId()) + ").getRules();\n"
+    public static List<Fact> ruleFacts(final ZoneId zone, final Instant instant) {
+        final var rules = zone.getRules();
+        final var zoneCode = "var rules = ZoneId.of(" + JavaCode.string(zone.getId()) + ").getRules();\n"
                 + "var instant = Instant.parse(" + JavaCode.string(instant.toString()) + ");\n";
         return List.of(
                 Fact.of("zone.rule.offset", rules.getOffset(instant).getId(), zoneCode + "rules.getOffset(instant);"),
@@ -103,7 +106,8 @@ public final class TimeZones {
                         zoneCode + "rules.getTransitionRules().size();"),
                 Fact.of("zone.rule.shortId", SHORT_ID_BY_ZONE.getOrDefault(zone.getId(), ""),
                         "ZoneId.SHORT_IDS.entrySet().stream()\n"
-                                + "        .filter(entry -> entry.getValue().equals(" + JavaCode.string(zone.getId()) + "))\n"
+                                + "        .filter(entry -> entry.getValue().equals("
+                                + JavaCode.string(zone.getId()) + "))\n"
                                 + "        .map(Map.Entry::getKey)\n"
                                 + "        .sorted()\n"
                                 + "        .collect(Collectors.joining(\", \"));"),
@@ -116,7 +120,7 @@ public final class TimeZones {
     ///
     /// @param zone the zone
     /// @return the version, or an empty text for zones without tzdb rules, such as `+05:30`
-    static String rulesVersion(ZoneId zone) {
+    static String rulesVersion(final ZoneId zone) {
         try {
             return ZoneRulesProvider.getVersions(zone.getId()).lastKey();
         } catch (ZoneRulesException _) {
@@ -130,13 +134,14 @@ public final class TimeZones {
     /// @param instant the instant to start from
     /// @param count   the maximum number of transitions
     /// @return the facts, one per transition
-    public static List<Fact> transitionFacts(ZoneId zone, Instant instant, int count) {
-        var facts = new ArrayList<Fact>();
+    public static List<Fact> transitionFacts(final ZoneId zone, final Instant instant, final int count) {
+        final var facts = new ArrayList<Fact>();
         var from = instant;
-        for (var transition : nextTransitions(zone, instant, count)) {
+        for (final var transition : nextTransitions(zone, instant, count)) {
             // each row gets the call that returns exactly its transition
-            var code = "var rules = ZoneId.of(" + JavaCode.string(zone.getId()) + ").getRules();\n"
-                    + "var transition = rules.nextTransition(Instant.parse(" + JavaCode.string(from.toString()) + "));\n"
+            final var code = "var rules = ZoneId.of(" + JavaCode.string(zone.getId()) + ").getRules();\n"
+                    + "var transition = rules.nextTransition(Instant.parse("
+                    + JavaCode.string(from.toString()) + "));\n"
                     + "transition.getDateTimeBefore();\ntransition.getDateTimeAfter();\ntransition.isGap();\n"
                     + "transition.getOffsetBefore();\ntransition.getOffsetAfter();\ntransition.getDuration();";
             from = transition.getInstant();
@@ -155,9 +160,10 @@ public final class TimeZones {
     /// @param instant the instant to start from
     /// @param count   the maximum number of transitions
     /// @return the transitions
-    public static List<ZoneOffsetTransition> nextTransitions(ZoneId zone, Instant instant, int count) {
-        var transitions = new ArrayList<ZoneOffsetTransition>();
-        var rules = zone.getRules();
+    public static List<ZoneOffsetTransition> nextTransitions(final ZoneId zone, final Instant instant,
+                                                             final int count) {
+        final var transitions = new ArrayList<ZoneOffsetTransition>();
+        final var rules = zone.getRules();
         var transition = rules.nextTransition(instant);
         while (transition != null && transitions.size() < count) {
             transitions.add(transition);
@@ -171,11 +177,12 @@ public final class TimeZones {
     /// @param zone    the zone
     /// @param instant the instant to start from
     /// @return the examples
-    public static List<Example> examples(ZoneId zone, Instant instant) {
+    public static List<Example> examples(final ZoneId zone, final Instant instant) {
         return nextTransitions(zone, instant, 4).stream()
                 .map(transition -> {
-                    var half = transition.getDuration().abs().dividedBy(2);
-                    var start = transition.isGap() ? transition.getDateTimeBefore() : transition.getDateTimeAfter();
+                    final var half = transition.getDuration().abs().dividedBy(2);
+                    final var start = transition.isGap() ? transition.getDateTimeBefore()
+                            : transition.getDateTimeAfter();
                     return new Example(start.plus(half), transition.isGap());
                 })
                 .toList();
@@ -191,10 +198,10 @@ public final class TimeZones {
     /// @param zone the zone
     /// @param year the year
     /// @return whether the zone observes daylight saving time in that year
-    public static boolean hasDaylightSaving(ZoneId zone, int year) {
-        var rules = zone.getRules();
-        var start = Year.of(year).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-        var end = Year.of(year + 1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    public static boolean hasDaylightSaving(final ZoneId zone, final int year) {
+        final var rules = zone.getRules();
+        final var start = Year.of(year).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        final var end = Year.of(year + 1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         if (rules.isDaylightSavings(start)) {
             return true;
         }
@@ -212,7 +219,7 @@ public final class TimeZones {
     ///
     /// @param offset the offset
     /// @return `true` for offsets such as +05:30 or +05:45
-    public static boolean isUnusual(ZoneOffset offset) {
+    public static boolean isUnusual(final ZoneOffset offset) {
         return offset.getTotalSeconds() % 3600 != 0;
     }
 
@@ -220,7 +227,7 @@ public final class TimeZones {
     ///
     /// @param zone the zone
     /// @return the short IDs, for example `ECT`, or an empty string
-    public static String shortIds(ZoneId zone) {
+    public static String shortIds(final ZoneId zone) {
         return SHORT_ID_BY_ZONE.getOrDefault(zone.getId(), "");
     }
 
@@ -231,18 +238,19 @@ public final class TimeZones {
     /// @param dateTime the local date-time
     /// @param zone     the zone
     /// @return the facts
-    public static List<Fact> resolutionFacts(LocalDateTime dateTime, ZoneId zone) {
-        var rules = zone.getRules();
-        var offsets = rules.getValidOffsets(dateTime);
-        var resolution = LocalTimeResolution.of(dateTime, zone);
-        var zoned = resolution.resolved();
-        var transition = rules.getTransition(dateTime);
-        var code = "var dateTime = LocalDateTime.parse(" + JavaCode.string(dateTime.toString()) + ");\n"
+    public static List<Fact> resolutionFacts(final LocalDateTime dateTime, final ZoneId zone) {
+        final var rules = zone.getRules();
+        final var offsets = rules.getValidOffsets(dateTime);
+        final var resolution = LocalTimeResolution.of(dateTime, zone);
+        final var zoned = resolution.resolved();
+        final var transition = rules.getTransition(dateTime);
+        final var code = "var dateTime = LocalDateTime.parse(" + JavaCode.string(dateTime.toString()) + ");\n"
                 + "var zone = ZoneId.of(" + JavaCode.string(zone.getId()) + ");\n";
-        var kind = "zone.kind." + resolution.kind().name().toLowerCase(Locale.ROOT);
-        var facts = new ArrayList<Fact>();
+        final var kind = "zone.kind." + resolution.kind().name().toLowerCase(Locale.ROOT);
+        final var facts = new ArrayList<Fact>();
         facts.add(Fact.translated("zone.res.kind", kind, code + "zone.getRules().getValidOffsets(dateTime).size();"));
-        facts.add(Fact.of("zone.res.validOffsets", offsets.stream().map(ZoneOffset::getId).collect(Collectors.joining(", ")),
+        facts.add(Fact.of("zone.res.validOffsets",
+                offsets.stream().map(ZoneOffset::getId).collect(Collectors.joining(", ")),
                 code + "zone.getRules().getValidOffsets(dateTime);"));
         facts.add(Fact.of("zone.res.of", zoned.toString(), code + "ZonedDateTime.of(dateTime, zone);"));
         facts.add(Fact.of("zone.res.earlier", zoned.withEarlierOffsetAtOverlap().toString(),
@@ -263,19 +271,20 @@ public final class TimeZones {
     /// @param zones   the zones
     /// @param instant the instant
     /// @return the rows
-    public static List<LocaleProperty> worldClockRows(List<ZoneId> zones, Instant instant) {
-        var formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.LONG);
+    public static List<LocaleProperty> worldClockRows(final List<ZoneId> zones, final Instant instant) {
+        final var formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.LONG);
         return zones.stream()
                 .map(zone -> {
-                    var zoned = instant.atZone(zone);
-                    return LocaleProperty.literal(zone.getId() + "  " + zoned.getOffset().getId(),
-                                    locale -> formatter.localizedBy(locale).format(zoned),
-                                    locale -> JavaCode.withLocale(locale,
-                                            "var instant = Instant.parse(" + JavaCode.string(instant.toString()) + ");",
-                                            "DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.LONG)",
-                                            "        .localizedBy(locale)",
-                                            "        .format(instant.atZone(ZoneId.of(" + JavaCode.string(zone.getId()) + ")));"))
-                            .withHighlight(_ -> isUnusual(zoned.getOffset()));
+                    final var zoned = instant.atZone(zone);
+                    final var row = LocaleProperty.literal(zone.getId() + "  " + zoned.getOffset().getId(),
+                            locale -> formatter.localizedBy(locale).format(zoned),
+                            locale -> JavaCode.withLocale(locale,
+                                    "var instant = Instant.parse(" + JavaCode.string(instant.toString()) + ");",
+                                    "DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.LONG)",
+                                    "        .localizedBy(locale)",
+                                    "        .format(instant.atZone(ZoneId.of(" + JavaCode.string(zone.getId())
+                                            + ")));"));
+                    return row.withHighlight(_ -> isUnusual(zoned.getOffset()));
                 })
                 .toList();
     }
@@ -285,7 +294,7 @@ public final class TimeZones {
     /// @param zone   the zone
     /// @param locale the display locale
     /// @return the name
-    public static String displayName(ZoneId zone, Locale locale) {
+    public static String displayName(final ZoneId zone, final Locale locale) {
         return zone.getDisplayName(TextStyle.FULL, locale);
     }
 }

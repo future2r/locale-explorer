@@ -24,7 +24,7 @@ public record Fact(String labelKey, List<String> labelArgs, String value, String
     /// @param labelArgs arguments for placeholders in the label
     /// @param value     the value
     /// @param code      the Java code
-    public Fact(String labelKey, List<String> labelArgs, String value, String code) {
+    public Fact(final String labelKey, final List<String> labelArgs, final String value, final String code) {
         this(labelKey, labelArgs, value, null, code);
     }
 
@@ -34,7 +34,7 @@ public record Fact(String labelKey, List<String> labelArgs, String value, String
     /// @param value    the value
     /// @param code     the Java code
     /// @return the fact
-    public static Fact of(String labelKey, String value, String code) {
+    public static Fact of(final String labelKey, final String value, final String code) {
         return new Fact(labelKey, List.of(), value, code);
     }
 
@@ -44,7 +44,7 @@ public record Fact(String labelKey, List<String> labelArgs, String value, String
     /// @param valueKey the message key of the value
     /// @param code     the Java code
     /// @return the fact
-    public static Fact translated(String labelKey, String valueKey, String code) {
+    public static Fact translated(final String labelKey, final String valueKey, final String code) {
         return new Fact(labelKey, List.of(), "", valueKey, code);
     }
 }

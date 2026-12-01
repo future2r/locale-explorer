@@ -23,9 +23,9 @@ class MessagesTest {
 
     @ParameterizedTest
     @EnumSource(value = UiLanguage.class, names = "ENGLISH", mode = EnumSource.Mode.EXCLUDE)
-    void everyLanguageHasExactlyTheBaseKeys(UiLanguage language) throws IOException {
-        var base = load("messages.properties");
-        var translated = load("messages_" + language.locale().getLanguage() + ".properties");
+    void everyLanguageHasExactlyTheBaseKeys(final UiLanguage language) throws IOException {
+        final var base = load("messages.properties");
+        final var translated = load("messages_" + language.locale().getLanguage() + ".properties");
 
         assertEquals(new TreeSet<>(base.stringPropertyNames()),
                 new TreeSet<>(translated.stringPropertyNames()), language.name());
@@ -38,7 +38,7 @@ class MessagesTest {
 
     @Test
     void englishDoesNotFallBackToSystemLocale() {
-        var previous = Locale.getDefault();
+        final var previous = Locale.getDefault();
         try {
             Locale.setDefault(Locale.GERMANY);
             ResourceBundle.clearCache();
@@ -51,12 +51,13 @@ class MessagesTest {
 
     @ParameterizedTest
     @EnumSource(UiLanguage.class)
-    void messageFormatKeysAreValidPatterns(UiLanguage language) {
-        var bundle = Messages.bundle(language);
-        for (var key : bundle.keySet()) {
-            var text = bundle.getString(key);
+    void messageFormatKeysAreValidPatterns(final UiLanguage language) {
+        final var bundle = Messages.bundle(language);
+        for (final var key : bundle.keySet()) {
+            final var text = bundle.getString(key);
             if (text.contains("{0}")) {
-                var formatted = new MessageFormat(text, language.locale()).format(new Object[] {"X", "Y", "Z", "W", "V"});
+                final var formatted = new MessageFormat(text, language.locale())
+                        .format(new Object[] {"X", "Y", "Z", "W", "V"});
                 assertTrue(formatted.contains("X"), key + " in " + language);
                 assertTrue(!formatted.contains("{"), key + " in " + language);
             }
@@ -68,10 +69,10 @@ class MessagesTest {
         assertEquals("设置", Messages.bundle(UiLanguage.CHINESE_SIMPLIFIED).getString("settings.title"));
     }
 
-    private static Properties load(String name) throws IOException {
-        var stream = MessagesTest.class.getResourceAsStream(PATH + name);
+    private static Properties load(final String name) throws IOException {
+        final var stream = MessagesTest.class.getResourceAsStream(PATH + name);
         assertNotNull(stream, name);
-        var properties = new Properties();
+        final var properties = new Properties();
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             properties.load(reader);
         }

@@ -15,7 +15,7 @@ class LocaleDetailsTest {
 
     @Test
     void valuesForGermanGermany() {
-        var locale = Locale.forLanguageTag("de-DE");
+        final var locale = Locale.forLanguageTag("de-DE");
         assertEquals("de-DE", value("locale.prop.tag", locale));
         assertEquals("de_DE", value("toString()", locale));
         assertEquals("de · Deutsch", value("locale.prop.language", locale));
@@ -27,7 +27,7 @@ class LocaleDetailsTest {
 
     @Test
     void availabilityIgnoresExtensions() {
-        var availability = LocaleDetails.availability(Locale.forLanguageTag("de-DE-u-nu-latn"));
+        final var availability = LocaleDetails.availability(Locale.forLanguageTag("de-DE-u-nu-latn"));
         assertTrue(availability.contains("✓") && !availability.contains("✗"), availability);
     }
 
@@ -38,7 +38,7 @@ class LocaleDetailsTest {
 
     @Test
     void extensionsAreListed() {
-        var locale = Locale.forLanguageTag("de-DE-u-ca-japanese-nu-arab-x-test");
+        final var locale = Locale.forLanguageTag("de-DE-u-ca-japanese-nu-arab-x-test");
         assertEquals("u-ca-japanese-nu-arab · x-test", value("locale.prop.extensions", locale));
     }
 
@@ -49,20 +49,20 @@ class LocaleDetailsTest {
 
     @Test
     void availabilityListsAllServices() {
-        var text = value("locale.prop.available", Locale.forLanguageTag("de-DE"));
+        final var text = value("locale.prop.available", Locale.forLanguageTag("de-DE"));
         assertTrue(text.contains("DateFormat"), text);
         assertTrue(text.contains("BreakIterator"), text);
     }
 
     @Test
     void everyRowHasCodeThatNamesTheLocale() {
-        var locale = Locale.forLanguageTag("fr-CA");
-        for (var row : LocaleDetails.rows(UI)) {
+        final var locale = Locale.forLanguageTag("fr-CA");
+        for (final var row : LocaleDetails.rows(UI)) {
             assertTrue(row.code().apply(locale).contains("\"fr-CA\""), row.labelKey());
         }
     }
 
-    private static String value(String labelKey, Locale locale) {
+    private static String value(final String labelKey, final Locale locale) {
         return LocaleDetails.rows(UI).stream()
                 .filter(row -> row.labelKey().equals(labelKey))
                 .map(LocaleProperty::value)

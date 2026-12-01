@@ -12,7 +12,7 @@ public final class JavaCode {
     ///
     /// @param locale the locale
     /// @return for example `Locale.forLanguageTag("de-DE")`
-    public static String locale(Locale locale) {
+    public static String locale(final Locale locale) {
         if (Locale.ROOT.equals(locale)) {
             return "Locale.ROOT";
         }
@@ -24,9 +24,9 @@ public final class JavaCode {
     /// @param locale the locale assigned to the variable
     /// @param lines  further lines that may use `locale`
     /// @return the snippet
-    public static String withLocale(Locale locale, String... lines) {
-        var code = new StringBuilder("var locale = ").append(locale(locale)).append(';');
-        for (var line : lines) {
+    public static String withLocale(final Locale locale, final String... lines) {
+        final var code = new StringBuilder("var locale = ").append(locale(locale)).append(';');
+        for (final var line : lines) {
             code.append('\n').append(line);
         }
         return code.toString();
@@ -36,7 +36,7 @@ public final class JavaCode {
     ///
     /// @param dateTime the value
     /// @return for example `var zonedDateTime = ZonedDateTime.parse("2026-11-24T14:35:07+01:00[Europe/Berlin]");`
-    public static String zonedDateTime(java.time.ZonedDateTime dateTime) {
+    public static String zonedDateTime(final java.time.ZonedDateTime dateTime) {
         return "var zonedDateTime = ZonedDateTime.parse(" + string(dateTime.toString()) + ");";
     }
 
@@ -48,8 +48,8 @@ public final class JavaCode {
     ///
     /// @param text the text
     /// @return the literal including quotes
-    public static String string(String text) {
-        var literal = new StringBuilder("\"");
+    public static String string(final String text) {
+        final var literal = new StringBuilder("\"");
         text.chars().forEach(c -> {
             switch (c) {
                 case '"' -> literal.append("\\\"");

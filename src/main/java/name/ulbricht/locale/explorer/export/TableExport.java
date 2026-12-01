@@ -1,6 +1,7 @@
 package name.ulbricht.locale.explorer.export;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -37,9 +38,9 @@ public final class TableExport {
     /// @param title  the heading of the document
     /// @param tables the tables, separated by a blank line
     /// @return the Markdown text
-    public static String markdown(String title, List<Table> tables) {
-        var text = new StringBuilder("# ").append(singleLine(title)).append("\n");
-        for (var table : tables) {
+    public static String markdown(final String title, final List<Table> tables) {
+        final var text = new StringBuilder("# ").append(singleLine(title)).append("\n");
+        for (final var table : tables) {
             text.append('\n');
             text.append(markdownRow(table.headers()));
             text.append(table.headers().stream().map(_ -> "---").collect(Collectors.joining("|", "|", "|\n")));
@@ -48,7 +49,7 @@ public final class TableExport {
         return text.toString();
     }
 
-    private static String markdownRow(List<String> cells) {
+    private static String markdownRow(final List<String> cells) {
         return cells.stream()
                 .map(cell -> singleLine(cell).replace("|", "\\|"))
                 .collect(Collectors.joining(" | ", "| ", " |\n"));
@@ -60,25 +61,25 @@ public final class TableExport {
     ///
     /// @param tables the tables
     /// @return the CSV text, without byte order mark
-    public static String csv(List<Table> tables) {
-        var text = new StringBuilder();
+    public static String csv(final List<Table> tables) {
+        final var text = new StringBuilder();
         for (var i = 0; i < tables.size(); i++) {
             if (i > 0) {
                 text.append("\r\n");
             }
-            var table = tables.get(i);
+            final var table = tables.get(i);
             text.append(csvRow(table.headers()));
             table.rows().forEach(row -> text.append(csvRow(row)));
         }
         return text.toString();
     }
 
-    private static String csvRow(List<String> cells) {
+    private static String csvRow(final List<String> cells) {
         return cells.stream().map(TableExport::csvCell).collect(Collectors.joining(",", "", "\r\n"));
     }
 
-    private static String csvCell(String cell) {
-        var value = neutralizeFormula(cell == null ? "" : cell);
+    private static String csvCell(final String cell) {
+        final var value = neutralizeFormula(Objects.requireNonNullElse(cell, ""));
         if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
@@ -92,11 +93,11 @@ public final class TableExport {
     /// spreadsheet programs use Latin function names. Formatted numbers stay as they are, also in
     /// other scripts and with an exponent such as `-1.235E6` or `-१.२३५E-६`. Function names of
     /// localized spreadsheet programs in other scripts, such as Russian, are not detected.
-    static String neutralizeFormula(String value) {
+    static String neutralizeFormula(final String value) {
         if (value.isEmpty()) {
             return value;
         }
-        var formula = switch (value.charAt(0)) {
+        final var formula = switch (value.charAt(0)) {
             case '=', '@', '\t', '\r' -> true;
             case '+', '-' -> LATIN_LETTER.matcher(EXPONENT.matcher(value.substring(1)).replaceAll("")).find();
             default -> false;
@@ -104,7 +105,7 @@ public final class TableExport {
         return formula ? "'" + value : value;
     }
 
-    private static String singleLine(String text) {
+    private static String singleLine(final String text) {
         return text == null ? "" : text.replace("\r", "").replace("\n", " ⏎ ");
     }
 }

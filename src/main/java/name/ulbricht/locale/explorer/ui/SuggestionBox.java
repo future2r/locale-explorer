@@ -33,8 +33,8 @@ final class SuggestionBox {
     private boolean programmatic;
     private boolean muted;
 
-    private SuggestionBox(ComboBox<String> box, CategoryContext context, String fieldId,
-                          List<Suggestion> suggestions) {
+    private SuggestionBox(final ComboBox<String> box, final CategoryContext context, final String fieldId,
+                          final List<Suggestion> suggestions) {
         this.box = box;
         this.context = context;
         this.fieldId = fieldId;
@@ -50,9 +50,9 @@ final class SuggestionBox {
     /// @param suggestions the suggestions
     /// @param onCommit    called with the entered or chosen value
     /// @return the installed helper, used to set values and add them to the history
-    static SuggestionBox install(ComboBox<String> box, CategoryContext context, String fieldId,
-                                 List<Suggestion> suggestions, Consumer<String> onCommit) {
-        var suggestionBox = new SuggestionBox(box, context, fieldId, suggestions);
+    static SuggestionBox install(final ComboBox<String> box, final CategoryContext context, final String fieldId,
+                                 final List<Suggestion> suggestions, final Consumer<String> onCommit) {
+        final var suggestionBox = new SuggestionBox(box, context, fieldId, suggestions);
         suggestionBox.onCommit = onCommit;
         box.setEditable(true);
         box.getEditor().textProperty().subscribe(text -> Controls.applyScriptFont(box.getEditor(), text));
@@ -67,13 +67,13 @@ final class SuggestionBox {
     /// During this evaluation [#isUserCommit] is `false` and [#remember] does nothing.
     ///
     /// @param value the value
-    void setValue(String value) {
-        programmatic = true;
+    void setValue(final String value) {
+        this.programmatic = true;
         try {
             setSilently(value);
-            onCommit.accept(value);
+            this.onCommit.accept(value);
         } finally {
-            programmatic = false;
+            this.programmatic = false;
         }
     }
 
@@ -81,7 +81,7 @@ final class SuggestionBox {
     /// their inputs together right afterwards.
     ///
     /// @param value the value
-    void show(String value) {
+    void show(final String value) {
         setSilently(value);
     }
 
@@ -89,16 +89,16 @@ final class SuggestionBox {
     ///
     /// @return `true` for values entered or chosen by the user
     boolean isUserCommit() {
-        return !programmatic;
+        return !this.programmatic;
     }
 
     /// Replaces the suggestions, for example when they depend on other input.
     ///
     /// @param suggestions the new suggestions
-    void setSuggestions(List<Suggestion> suggestions) {
-        descriptions.clear();
+    void setSuggestions(final List<Suggestion> suggestions) {
+        this.descriptions.clear();
         putDescriptions(suggestions);
-        var current = box.getValue();
+        final var current = this.box.getValue();
         updateItems();
         setSilently(current);
     }
@@ -108,51 +108,51 @@ final class SuggestionBox {
     /// Values set with [#setValue] are not added.
     ///
     /// @param value the value
-    void remember(String value) {
-        if (programmatic || value == null || value.isBlank()
-                || (!history.isEmpty() && history.getFirst().equals(value))) {
+    void remember(final String value) {
+        if (this.programmatic || value == null || value.isBlank()
+                || (!this.history.isEmpty() && this.history.getFirst().equals(value))) {
             return;
         }
-        history = context.store().addHistory(fieldId, value);
-        var current = box.getValue();
+        this.history = this.context.store().addHistory(this.fieldId, value);
+        final var current = this.box.getValue();
         updateItems();
         setSilently(current);
     }
 
-    private void commit(String value) {
-        if (muted || value == null) {
+    private void commit(final String value) {
+        if (this.muted || value == null) {
             return;
         }
-        onCommit.accept(value);
+        this.onCommit.accept(value);
     }
 
-    private void setSilently(String value) {
-        var wasMuted = muted;
-        muted = true;
+    private void setSilently(final String value) {
+        final var wasMuted = this.muted;
+        this.muted = true;
         try {
-            box.setValue(value);
+            this.box.setValue(value);
         } finally {
-            muted = wasMuted;
+            this.muted = wasMuted;
         }
     }
 
-    private void putDescriptions(List<Suggestion> suggestions) {
-        for (var suggestion : suggestions) {
-            var key = suggestion.descriptionKey();
-            descriptions.put(suggestion.value(), key == null ? "" : context.resources().getString(key));
+    private void putDescriptions(final List<Suggestion> suggestions) {
+        for (final var suggestion : suggestions) {
+            final var key = suggestion.descriptionKey();
+            this.descriptions.put(suggestion.value(), key == null ? "" : this.context.resources().getString(key));
         }
     }
 
     private void updateItems() {
-        var items = new ArrayList<String>(history);
-        descriptions.keySet().stream().filter(value -> !items.contains(value)).forEach(items::add);
-        box.getItems().setAll(items);
+        final var items = new ArrayList<String>(this.history);
+        this.descriptions.keySet().stream().filter(value -> !items.contains(value)).forEach(items::add);
+        this.box.getItems().setAll(items);
     }
 
-    private String description(String item) {
-        var description = descriptions.getOrDefault(item, "");
-        if (description.isEmpty() && history.contains(item)) {
-            return context.resources().getString("suggestion.recent");
+    private String description(final String item) {
+        final var description = this.descriptions.getOrDefault(item, "");
+        if (description.isEmpty() && this.history.contains(item)) {
+            return this.context.resources().getString("suggestion.recent");
         }
         return description;
     }
@@ -164,27 +164,27 @@ final class SuggestionBox {
         private final HBox content;
 
         Cell() {
-            valueLabel.getStyleClass().add("mono");
-            descriptionLabel.getStyleClass().add("suggestion-description");
-            var spacer = new Region();
+            this.valueLabel.getStyleClass().add("mono");
+            this.descriptionLabel.getStyleClass().add("suggestion-description");
+            final var spacer = new Region();
             spacer.setMinWidth(16);
             HBox.setHgrow(spacer, Priority.ALWAYS);
-            content = new HBox(valueLabel, spacer, descriptionLabel);
-            content.getStyleClass().add("suggestion-cell");
+            this.content = new HBox(this.valueLabel, spacer, this.descriptionLabel);
+            this.content.getStyleClass().add("suggestion-cell");
         }
 
         @Override
-        protected void updateItem(String item, boolean empty) {
+        protected void updateItem(final String item, final boolean empty) {
             super.updateItem(item, empty);
             setText(null);
             if (empty || item == null) {
                 setGraphic(null);
                 return;
             }
-            valueLabel.setText(item);
-            descriptionLabel.setText(description(item));
-            Controls.applyScriptFont(valueLabel, item);
-            setGraphic(content);
+            this.valueLabel.setText(item);
+            this.descriptionLabel.setText(description(item));
+            Controls.applyScriptFont(this.valueLabel, item);
+            setGraphic(this.content);
         }
     }
 }

@@ -20,7 +20,7 @@ public enum UiLanguage {
 
     private final Locale locale;
 
-    UiLanguage(String tag) {
+    UiLanguage(final String tag) {
         this.locale = Locale.forLanguageTag(tag);
     }
 
@@ -28,26 +28,26 @@ public enum UiLanguage {
     ///
     /// @return the locale
     public Locale locale() {
-        return locale;
+        return this.locale;
     }
 
     /// Returns the language tag, for example `zh-Hans`.
     ///
     /// @return the tag
     public String tag() {
-        return locale.toLanguageTag();
+        return this.locale.toLanguageTag();
     }
 
     /// Returns the name of the language in the language itself, for example `Français`.
     ///
     /// @return the native name
     public String nativeName() {
-        var name = locale.getDisplayName(locale);
+        final var name = this.locale.getDisplayName(this.locale);
         if (name.isEmpty()) {
             return tag();
         }
-        var first = name.codePointAt(0);
-        var upper = new String(Character.toChars(first)).toUpperCase(locale);
+        final var first = name.codePointAt(0);
+        final var upper = new String(Character.toChars(first)).toUpperCase(this.locale);
         return upper + name.substring(Character.charCount(first));
     }
 
@@ -55,14 +55,14 @@ public enum UiLanguage {
     ///
     /// @return whether the layout must be mirrored
     public boolean isRightToLeft() {
-        return TextDirection.isRightToLeft(locale);
+        return TextDirection.isRightToLeft(this.locale);
     }
 
     /// Finds the UI language for a stored tag.
     ///
     /// @param tag the tag, may be `null`
     /// @return the matching language, if any
-    public static Optional<UiLanguage> fromTag(String tag) {
+    public static Optional<UiLanguage> fromTag(final String tag) {
         return Arrays.stream(values())
                 .filter(language -> language.tag().equalsIgnoreCase(tag))
                 .findFirst();
@@ -75,7 +75,7 @@ public enum UiLanguage {
     ///
     /// @param locale the locale, typically the system's display locale
     /// @return the best matching language
-    public static UiLanguage fromLocale(Locale locale) {
+    public static UiLanguage fromLocale(final Locale locale) {
         return Arrays.stream(values())
                 .filter(language -> language.locale.getLanguage().equals(locale.getLanguage()))
                 .findFirst()

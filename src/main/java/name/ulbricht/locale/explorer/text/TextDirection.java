@@ -42,7 +42,7 @@ public final class TextDirection {
     ///
     /// @param locale the locale to check
     /// @return whether the locale is written right to left
-    public static boolean isRightToLeft(Locale locale) {
+    public static boolean isRightToLeft(final Locale locale) {
         var script = locale.getScript();
         if (script.isEmpty()) {
             script = REGIONAL_SCRIPTS.getOrDefault(locale.getLanguage() + "-" + locale.getCountry(), "");

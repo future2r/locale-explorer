@@ -16,31 +16,33 @@ class ScriptFontsTest {
 
     @Test
     void ethiopicUsesEbrimaOnWindows() {
-        var amharic = Locale.forLanguageTag("am-ET");
-        assertEquals(Optional.of("Ebrima"), windows.familyFor(amharic.getDisplayName(amharic), INSTALLED::contains));
+        final var amharic = Locale.forLanguageTag("am-ET");
+        assertEquals(Optional.of("Ebrima"), this.windows.familyFor(amharic.getDisplayName(amharic),
+                INSTALLED::contains));
     }
 
     @Test
     void yiUsesYiBaiti() {
-        var yi = Locale.forLanguageTag("ii-CN");
-        assertEquals(Optional.of("Microsoft Yi Baiti"), windows.familyFor(yi.getDisplayName(yi), INSTALLED::contains));
+        final var yi = Locale.forLanguageTag("ii-CN");
+        assertEquals(Optional.of("Microsoft Yi Baiti"), this.windows.familyFor(yi.getDisplayName(yi),
+                INSTALLED::contains));
     }
 
     @Test
     void coveredScriptsKeepTheDefaultFont() {
-        assertEquals(Optional.empty(), windows.familyFor("Deutsch (Schweiz) 日本語 العربية", INSTALLED::contains));
-        assertEquals(Optional.empty(), windows.familyFor(null, INSTALLED::contains));
+        assertEquals(Optional.empty(), this.windows.familyFor("Deutsch (Schweiz) 日本語 العربية", INSTALLED::contains));
+        assertEquals(Optional.empty(), this.windows.familyFor(null, INSTALLED::contains));
     }
 
     @Test
     void missingFontsFallBackToTheNextCandidate() {
-        assertEquals(Optional.of("Noto Sans Ethiopic"), windows.familyFor("ሰኞ", "Noto Sans Ethiopic"::equals));
-        assertEquals(Optional.empty(), windows.familyFor("ሰኞ", _ -> false));
+        assertEquals(Optional.of("Noto Sans Ethiopic"), this.windows.familyFor("ሰኞ", "Noto Sans Ethiopic"::equals));
+        assertEquals(Optional.empty(), this.windows.familyFor("ሰኞ", _ -> false));
     }
 
     @Test
     void otherSystemsRelyOnTheirOwnFallback() {
-        var linux = ScriptFonts.forOperatingSystem("Linux");
+        final var linux = ScriptFonts.forOperatingSystem("Linux");
         assertEquals(Optional.empty(), linux.familyFor("ሰኞ", INSTALLED::contains));
     }
 }

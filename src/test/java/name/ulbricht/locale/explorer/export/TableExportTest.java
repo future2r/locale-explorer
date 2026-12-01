@@ -33,9 +33,10 @@ class TableExportTest {
 
     @Test
     void severalTablesAreSeparated() {
-        var small = new TableExport.Table(List.of("A"), List.of(List.of("1")));
+        final var small = new TableExport.Table(List.of("A"), List.of(List.of("1")));
         assertEquals("A\r\n1\r\n\r\nA\r\n1\r\n", TableExport.csv(List.of(small, small)));
-        assertEquals("# T\n\n| A |\n|---|\n| 1 |\n\n| A |\n|---|\n| 1 |\n", TableExport.markdown("T", List.of(small, small)));
+        assertEquals("# T\n\n| A |\n|---|\n| 1 |\n\n| A |\n|---|\n| 1 |\n",
+                TableExport.markdown("T", List.of(small, small)));
     }
 
     @Test

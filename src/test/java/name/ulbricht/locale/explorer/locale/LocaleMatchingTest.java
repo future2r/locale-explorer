@@ -18,7 +18,8 @@ class LocaleMatchingTest {
 
     @Test
     void lookupPicksBestAndFilterKeepsPriorityOrder() {
-        var result = LocaleMatching.match("fr-CH, fr;q=0.9, en;q=0.8", CANDIDATES, FilteringMode.AUTOSELECT_FILTERING);
+        final var result = LocaleMatching.match("fr-CH, fr;q=0.9, en;q=0.8", CANDIDATES,
+                FilteringMode.AUTOSELECT_FILTERING);
 
         assertEquals(3, result.ranges().size());
         assertEquals("fr-ch", result.ranges().getFirst().getRange());
@@ -30,7 +31,7 @@ class LocaleMatchingTest {
 
     @Test
     void noMatch() {
-        var result = LocaleMatching.match("ja", CANDIDATES, FilteringMode.AUTOSELECT_FILTERING);
+        final var result = LocaleMatching.match("ja", CANDIDATES, FilteringMode.AUTOSELECT_FILTERING);
         assertEquals(Optional.empty(), result.lookup());
         assertEquals(List.of(), result.filtered());
     }

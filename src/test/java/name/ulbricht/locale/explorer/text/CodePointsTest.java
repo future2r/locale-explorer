@@ -27,8 +27,8 @@ class CodePointsTest {
 
     @Test
     void segmentsJoinToTheOriginalText() {
-        var text = "؜-١٬٢ x‏";
-        var joined = String.join("", CodePoints.segments(text).stream().map(Segment::text).toList());
+        final var text = "؜-١٬٢ x‏";
+        final var joined = String.join("", CodePoints.segments(text).stream().map(Segment::text).toList());
         assertEquals(text, joined);
     }
 

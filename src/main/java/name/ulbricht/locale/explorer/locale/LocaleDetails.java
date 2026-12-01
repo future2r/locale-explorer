@@ -35,8 +35,8 @@ public final class LocaleDetails {
     ///
     /// @param uiLocale the locale of the user interface, used for display names
     /// @return the rows in display order
-    public static List<LocaleProperty> rows(Locale uiLocale) {
-        var ui = JavaCode.locale(uiLocale);
+    public static List<LocaleProperty> rows(final Locale uiLocale) {
+        final var ui = JavaCode.locale(uiLocale);
         return List.of(
                 LocaleProperty.of("locale.prop.tag", Locale::toLanguageTag,
                         locale -> JavaCode.withLocale(locale, "locale.toLanguageTag();")),
@@ -81,33 +81,33 @@ public final class LocaleDetails {
                                 Locales.isAvailableCode("breakIterator", "BreakIterator.getAvailableLocales()"))));
     }
 
-    static String codeAndName(String code, String name) {
+    static String codeAndName(final String code, final String name) {
         if (code.isEmpty()) {
             return "";
         }
         return name.isEmpty() || name.equals(code) ? code : code + " · " + name;
     }
 
-    static String iso3(Locale locale) {
+    static String iso3(final Locale locale) {
         return safe(locale::getISO3Language) + " / " + safe(locale::getISO3Country);
     }
 
-    static String extensions(Locale locale) {
+    static String extensions(final Locale locale) {
         return locale.getExtensionKeys().stream()
                 .sorted()
                 .map(key -> key + "-" + locale.getExtension(key))
                 .collect(Collectors.joining(" · "));
     }
 
-    static String availability(Locale locale) {
+    static String availability(final Locale locale) {
         return SERVICES.stream()
                 .map(service -> service.name() + (Locales.isAvailable(service.locales(), locale) ? " ✓" : " ✗"))
                 .collect(Collectors.joining(" · "));
     }
 
-    private static String safe(Supplier<String> supplier) {
+    private static String safe(final Supplier<String> supplier) {
         try {
-            var value = supplier.get();
+            final var value = supplier.get();
             return value.isEmpty() ? "–" : value;
         } catch (MissingResourceException _) {
             return "?";
