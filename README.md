@@ -4,6 +4,8 @@ A desktop application for exploring how Java localizes dates, times, numbers, cu
 lists and other text. Pick a locale (and optionally a few more to compare against), a time
 zone and some sample values, and see how the JDK formats them, side by side.
 
+![Locale Explorer: the date and time format styles of de-DE, en-US, ja-JP and ar-EG side by side](docs/screenshot.png)
+
 > **Status:** all nine categories, the table export (Markdown, CSV) and packaging as a
 > self-contained application work. Still open: an installer (needs the WiX Toolset) and a review
 > of the Arabic and Chinese translations.
@@ -71,6 +73,9 @@ Maven itself is provided by the Maven Wrapper.
 | `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Locale Explorer`) and its ZIP |
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
+
+The picture at the top of this file is rendered without a window:
+`./mvnw test -Dtest=ReadmeScreenshotTest -Dscreenshot=docs/screenshot.png`.
 
 ## Packaging
 

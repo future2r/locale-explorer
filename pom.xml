@@ -66,7 +66,7 @@
         <!-- JVM options for tests, exec:exec and the packaged launcher (may be empty) -->
         <jvm.options>--enable-native-access=javafx.graphics</jvm.options>
         <!-- additional JVM options for the tests only (may be empty) -->
-        <test.jvm.options>-Djava.util.prefs.PreferencesFactory=name.ulbricht.locale.explorer.model.InMemoryPreferencesFactory --add-opens name.ulbricht.locale.explorer/name.ulbricht.locale.explorer.model=java.prefs</test.jvm.options>
+        <test.jvm.options>--add-reads ${main.module}=java.desktop -Djava.util.prefs.PreferencesFactory=name.ulbricht.locale.explorer.model.InMemoryPreferencesFactory --add-opens name.ulbricht.locale.explorer/name.ulbricht.locale.explorer.model=java.prefs</test.jvm.options>
         <!-- Modules for the runtime image: the main module plus service providers it needs -->
         <jlink.modules>${main.module},jdk.localedata,jdk.charsets</jlink.modules>
         <!-- further jlink options; empty if jvm.options is empty -->
