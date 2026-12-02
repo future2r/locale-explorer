@@ -13,10 +13,8 @@ numbers, currencies, lists and text. Features, packaging and the icon generator:
 - `mvnw compile exec:exec`: starts the application.
 - `mvnw -Ppackage package`: runtime image `target/image` (jlink), application folder `target/dist`
   (jpackage) and a ZIP of it.
-- The POM has the same layout in all projects under `D:\private\java` (blockout, dlx, javafx-gallery,
-  locale-explorer, skat, sound, synthesizer). Keep it that way: project-specific values go into the
-  "Project" properties and the dependencies. All plugin and library versions are pinned as
-  properties ("Libraries", "Plugins"); check for updates with `mvnw versions:display-plugin-updates versions:display-property-updates`.
+- Project-specific values go into the POM's "Project" properties and the dependencies. All plugin
+  and library versions are pinned as properties ("Libraries", "Plugins"); check for updates with `mvnw versions:display-plugin-updates versions:display-property-updates`.
 
 ## Rules
 
@@ -33,7 +31,7 @@ numbers, currencies, lists and text. Features, packaging and the icon generator:
   class is `<Name>App`.
 - Settings are stored with `java.util.prefs` under the node `name/ulbricht/<artifactId>`; tests use
   the in-memory preferences factory.
-- Text files follow `.editorconfig` (shared by all projects).
+- Text files follow `.editorconfig`.
 
 ## Project specifics
 
