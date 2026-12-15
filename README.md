@@ -86,7 +86,6 @@ macOS or `Locale Explorer/bin/Locale Explorer` on Linux. The same folder is zipp
 
 The JavaFX platform jars and the icon are chosen by OS profiles: Windows x64, Linux x64 and
 ARM64, macOS x64 and ARM64. On other platforms the package profile stops with a message.
-On macOS the application version is 1.0.0, because jpackage rejects versions starting with 0.
 Packaging has only been tried on Windows so far.
 
 The runtime image explicitly includes `jdk.localedata`. Without it, `jlink` links only the
@@ -96,6 +95,58 @@ code pages, so that the application also runs on systems with such a native enco
 
 A Windows installer (`--type msi` or `exe`) additionally requires the
 [WiX Toolset](https://wixtoolset.org/).
+
+## Releases
+
+A release is a commit whose POM carries the version without `-SNAPSHOT`, with a tag `vX.Y.Z` on it
+(numbers only, as jpackage requires). The next commit moves on to the next `-SNAPSHOT` version.
+The example releases `1.0.0` from an up-to-date `main` without local changes; the quotes are needed
+in PowerShell.
+
+1. Set the release version. The property `app.version` in `pom.xml` never has the suffix
+   `-SNAPSHOT` and must already be the same version; if not, set it as in step 4.
+
+   ```shell
+   ./mvnw versions:set "-DnewVersion=1.0.0" "-DgenerateBackupPoms=false"
+   ```
+
+2. Check the build.
+
+   ```shell
+   ./mvnw verify
+   ```
+
+3. Commit and tag.
+
+   ```shell
+   git commit -am "Release 1.0.0"
+   git tag v1.0.0
+   ```
+
+4. Set the next development version, check the build again and commit.
+
+   ```shell
+   ./mvnw versions:set "-DnewVersion=1.0.1-SNAPSHOT" "-DgenerateBackupPoms=false"
+   ./mvnw versions:set-property "-Dproperty=app.version" "-DnewVersion=1.0.1" "-DgenerateBackupPoms=false"
+   ./mvnw verify
+   git commit -am "Start development of 1.0.1"
+   ```
+
+5. Push the branch and the tag.
+
+   ```shell
+   git push origin main v1.0.0
+   ```
+
+The tag starts the workflow `.github/workflows/release.yml`. It stops if the tag, the version of the
+project and `app.version` differ. Otherwise it builds and tests the application with `-Ppackage` on
+Windows (x64) and Linux (x64), and publishes a GitHub release with the two ZIPs
+`locale-explorer-X.Y.Z-win.zip` and `locale-explorer-X.Y.Z-linux.zip`. They contain the application
+folder described under [Packaging](#packaging) and are not signed.
+
+Afterwards, complete the release notes on GitHub: the generated ones list only pull requests. If the
+workflow fails because of the code or the configuration, fix it and release the next version instead
+of moving the tag.
 
 ## Technology
 

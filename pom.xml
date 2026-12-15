@@ -6,7 +6,7 @@
 
     <groupId>name.ulbricht</groupId>
     <artifactId>locale-explorer</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
 
     <name>Locale Explorer</name>
     <description>Explores how Java localizes dates, times, numbers, currencies, lists and text.</description>
@@ -58,6 +58,7 @@
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
         <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <maven-help-plugin.version>3.6.0</maven-help-plugin.version>
         <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
 
         <!-- Project -->
@@ -73,11 +74,13 @@
         <jlink.options>"--add-options=${jvm.options}"</jlink.options>
         <app.name>Locale Explorer</app.name>
         <!-- jpackage accepts only numeric versions -->
-        <app.version>0.1.0</app.version>
+        <app.version>1.0.0</app.version>
         <!-- jpackage icon arguments, set in the platform profiles of projects with an icon; empty: the Java icon -->
         <app.icon.args/>
         <!-- jpackage arguments for files delivered with the application, such as examples; empty: none -->
         <app.content.args/>
+        <!-- the files of the application folder that the ZIP marks as executable (Ant patterns, comma-separated) -->
+        <app.executables>*/bin/*,*/lib/runtime/bin/**,*/lib/runtime/lib/jspawnhelper,*/lib/runtime/lib/jexec,*.app/Contents/MacOS/*,*.app/Contents/runtime/Contents/Home/bin/**,*.app/Contents/runtime/Contents/Home/lib/jspawnhelper</app.executables>
     </properties>
 
     <dependencyManagement>
@@ -193,6 +196,11 @@
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
                     <version>${exec-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-help-plugin</artifactId>
+                    <version>${maven-help-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -394,8 +402,6 @@
             <properties>
                 <javafx.platform>mac</javafx.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/macos/locale-explorer.icns"</app.icon.args>
-                <!-- jpackage on macOS rejects versions starting with 0; there it is 1.0.0 until then. -->
-                <app.version>1.0.0</app.version>
             </properties>
         </profile>
         <profile>
@@ -409,8 +415,6 @@
             <properties>
                 <javafx.platform>mac-aarch64</javafx.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/macos/locale-explorer.icns"</app.icon.args>
-                <!-- jpackage on macOS rejects versions starting with 0; there it is 1.0.0 until then. -->
-                <app.version>1.0.0</app.version>
             </properties>
         </profile>
         <!--
@@ -532,9 +536,16 @@
                                     <goal>run</goal>
                                 </goals>
                                 <configuration>
+                                    <!--
+                                        The zip task does not keep the permissions of the files: the launcher, the
+                                        tools of the runtime and its helper programs get the executable mode
+                                        explicitly, so that they run after unpacking on Linux and macOS.
+                                    -->
                                     <target>
-                                        <zip destfile="${project.build.directory}/${project.artifactId}-${project.version}-${javafx.platform}.zip"
-                                             basedir="${project.build.directory}/dist"/>
+                                        <zip destfile="${project.build.directory}/${project.artifactId}-${project.version}-${javafx.platform}.zip">
+                                            <zipfileset dir="${project.build.directory}/dist" excludes="${app.executables}"/>
+                                            <zipfileset dir="${project.build.directory}/dist" includes="${app.executables}" filemode="755"/>
+                                        </zip>
                                     </target>
                                 </configuration>
                             </execution>
