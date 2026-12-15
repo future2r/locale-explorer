@@ -86,7 +86,8 @@ macOS or `Locale Explorer/bin/Locale Explorer` on Linux. The same folder is zipp
 
 The JavaFX platform jars and the icon are chosen by OS profiles: Windows x64, Linux x64 and
 ARM64, macOS x64 and ARM64. On other platforms the package profile stops with a message.
-Packaging has only been tried on Windows so far.
+The release workflow packages on Windows x64 and Linux x64. The Linux application has not been started
+yet, and packaging on Linux ARM64 and macOS has not been tried.
 
 The runtime image explicitly includes `jdk.localedata`. Without it, `jlink` links only the
 modules the code depends on directly, and the JDK knows just a handful of English locales.
