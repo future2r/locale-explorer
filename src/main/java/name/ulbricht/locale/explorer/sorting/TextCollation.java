@@ -50,7 +50,14 @@ public final class TextCollation {
 
     /// The kinds of text boundaries.
     public enum Boundary {
-        CHARACTER, WORD, SENTENCE, LINE;
+        /// Between user-perceived characters.
+        CHARACTER,
+        /// Between words.
+        WORD,
+        /// Between sentences.
+        SENTENCE,
+        /// Where a line may be wrapped.
+        LINE;
 
         BreakIterator create(final Locale locale) {
             return switch (this) {
@@ -223,10 +230,17 @@ public final class TextCollation {
                                 + String.join(" | ", segments.stream().map(String::strip).toList());
                     },
                     locale -> JavaCode.withLocale(locale,
+                            "var text = " + JavaCode.string(text) + ";",
                             "var iterator = " + boundary.factory() + ";",
-                            "iterator.setText(" + JavaCode.string(text) + ");",
-                            "for (var end = iterator.next(); end != BreakIterator.DONE; "
-                                    + "end = iterator.next()) { … }")));
+                            "iterator.setText(text);",
+                            "var segments = new ArrayList<String>();",
+                            "for (int start = iterator.first(), end = iterator.next(); end != BreakIterator.DONE;",
+                            "        start = end, end = iterator.next()) {",
+                            "    segments.add(text.substring(start, end));",
+                            "}",
+                            boundary == Boundary.CHARACTER
+                                    ? "segments.size();"
+                                    : "segments.removeIf(String::isBlank);\nsegments.size();")));
         }
         rows.add(LocaleProperty.of("sort.lengths",
                 locale -> "length() " + text.length() + "  ·  codePointCount " + text.codePointCount(0, text.length())

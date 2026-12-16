@@ -21,6 +21,7 @@ public record Settings(UiLanguage uiLanguage, Theme theme, int fontSize, Locale 
                        List<Locale> compareLocales, ZoneId zone, LocalDateTime dateTime,
                        Category category) {
 
+    /// Copies the compare locales, so that the record is immutable.
     public Settings {
         compareLocales = List.copyOf(compareLocales);
     }

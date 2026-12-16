@@ -147,9 +147,22 @@ public final class SystemInfo {
 
     /// A call that depends on the JVM defaults.
     ///
-    /// @param call  the Java expression
+    /// @param call  the Java expression, shortened for the table
+    /// @param code  the Java code for the code panel
     /// @param value computes the result with the current defaults
-    public record Experiment(String call, Supplier<String> value) {
+    public record Experiment(String call, String code, Supplier<String> value) {
+
+        private static Experiment dependent(final String call, final Supplier<String> value) {
+            return dependent(call, call + ";", value);
+        }
+
+        private static Experiment dependent(final String call, final String code, final Supplier<String> value) {
+            return new Experiment(call, code + "\n// depends on the default locale or time zone", value);
+        }
+
+        private static Experiment control(final String call, final String code, final Supplier<String> value) {
+            return new Experiment(call, code + "\n// independent of the default locale", value);
+        }
 
         /// Computes the result, turning exceptions into a readable text.
         ///
@@ -165,27 +178,32 @@ public final class SystemInfo {
 
     private static final java.util.Date FIXED_DATE =
             java.util.Date.from(java.time.Instant.parse("2026-11-24T13:35:07Z"));
+    private static final String DATE_CODE = "var date = Date.from(Instant.parse(\"2026-11-24T13:35:07Z\"));\n";
 
     /// Calls without an explicit locale or time zone, to compare their results under changed
     /// defaults. Most depend on the defaults; `String.valueOf` and `String.CASE_INSENSITIVE_ORDER`
     /// are included as controls that never change, because they are locale-independent.
     public static final List<Experiment> EXPERIMENTS = List.of(
-            new Experiment("\"title\".toUpperCase()", () -> "title".toUpperCase()),
-            new Experiment("\"TITLE\".toLowerCase()", () -> "TITLE".toLowerCase()),
-            new Experiment("\"%.2f\".formatted(1234.5)", () -> "%.2f".formatted(1234.5)),
-            new Experiment("String.valueOf(1234.5)", () -> String.valueOf(1234.5)),
-            new Experiment("NumberFormat.getInstance().format(1234.5)",
+            Experiment.dependent("\"title\".toUpperCase()", () -> "title".toUpperCase()),
+            Experiment.dependent("\"TITLE\".toLowerCase()", () -> "TITLE".toLowerCase()),
+            Experiment.dependent("\"%.2f\".formatted(1234.5)", () -> "%.2f".formatted(1234.5)),
+            Experiment.control("String.valueOf(1234.5)", "String.valueOf(1234.5);", () -> String.valueOf(1234.5)),
+            Experiment.dependent("NumberFormat.getInstance().format(1234.5)",
                     () -> NumberFormat.getInstance().format(1234.5)),
-            new Experiment("DateFormat.getDateTimeInstance().format(date)",
+            Experiment.dependent("DateFormat.getDateTimeInstance().format(date)",
+                    DATE_CODE + "DateFormat.getDateTimeInstance().format(date);",
                     () -> DateFormat.getDateTimeInstance().format(FIXED_DATE)),
-            new Experiment("date.toString()", FIXED_DATE::toString),
-            new Experiment("DateTimeFormatter.ofLocalizedDate(FULL).format(…)",
+            Experiment.dependent("date.toString()", DATE_CODE + "date.toString();", FIXED_DATE::toString),
+            Experiment.dependent("DateTimeFormatter.ofLocalizedDate(FULL).format(…)",
+                    DATE_CODE + "DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)\n"
+                            + "        .format(date.toInstant().atZone(ZoneId.systemDefault()));",
                     () -> java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
                             .format(FIXED_DATE.toInstant().atZone(ZoneId.systemDefault()))),
-            new Experiment("Locale.GERMANY.getDisplayName()", () -> Locale.GERMANY.getDisplayName()),
-            new Experiment("String.CASE_INSENSITIVE_ORDER",
+            Experiment.dependent("Locale.GERMANY.getDisplayName()", () -> Locale.GERMANY.getDisplayName()),
+            Experiment.control("String.CASE_INSENSITIVE_ORDER",
+                    "String.CASE_INSENSITIVE_ORDER.compare(\"I\", " + JavaCode.string("ı") + ");",
                     () -> String.valueOf(String.CASE_INSENSITIVE_ORDER.compare("I", "ı"))),
-            new Experiment("Collator.getInstance().compare(\"ä\", \"z\")",
+            Experiment.dependent("Collator.getInstance().compare(\"ä\", \"z\")",
                     () -> String.valueOf(Collator.getInstance().compare("ä", "z"))));
 
     /// The JVM defaults captured when this class was loaded.
@@ -231,20 +249,6 @@ public final class SystemInfo {
             Locale.setDefault(Locale.Category.DISPLAY, this.display);
             Locale.setDefault(Locale.Category.FORMAT, this.format);
             TimeZone.setDefault(this.timeZone);
-        }
-
-        /// Evaluates an experiment with these defaults and restores the previous defaults.
-        ///
-        /// @param experiment the experiment
-        /// @return the result
-        public String evaluate(final Experiment experiment) {
-            final var previous = current();
-            try {
-                apply();
-                return experiment.evaluate();
-            } finally {
-                previous.apply();
-            }
         }
     }
 }

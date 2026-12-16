@@ -11,11 +11,17 @@ import name.ulbricht.locale.explorer.text.TextDirection;
 /// This is independent of the locales being examined.
 public enum UiLanguage {
 
+    /// German.
     GERMAN("de"),
+    /// English, the base of the translations.
     ENGLISH("en"),
+    /// French.
     FRENCH("fr"),
+    /// Spanish.
     SPANISH("es"),
+    /// Chinese in simplified script.
     CHINESE_SIMPLIFIED("zh-Hans"),
+    /// Arabic, written right to left.
     ARABIC("ar");
 
     private final Locale locale;

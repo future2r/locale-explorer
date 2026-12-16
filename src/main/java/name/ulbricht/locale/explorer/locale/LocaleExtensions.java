@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import name.ulbricht.locale.explorer.number.NumberFormats;
 import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
 
@@ -25,10 +26,6 @@ public final class LocaleExtensions {
 
     /// The extension keys offered in the user interface, in display order.
     public static final List<String> KEYS = List.of("ca", "nu", "fw", "hc", "rg", "cu", "cf", "tz");
-
-    private static final List<String> NUMBERING_SYSTEMS = List.of(
-            "latn", "arab", "arabext", "beng", "deva", "fullwide", "gujr", "guru", "hanidec",
-            "khmr", "knda", "laoo", "mlym", "mymr", "orya", "tamldec", "telu", "thai", "tibt");
 
     private static final List<String> TIME_ZONES = List.of(
             "utc", "deber", "gblon", "usnyc", "uslax", "brsao", "inccu", "cnsha", "jptyo", "ausyd");
@@ -49,7 +46,11 @@ public final class LocaleExtensions {
                     .filter(type -> type != null)
                     .sorted()
                     .toList();
-            case "nu" -> NUMBERING_SYSTEMS;
+            // without the algorithmic systems, which the JDK does not support
+            case "nu" -> NumberFormats.NUMBERING_SYSTEMS.entrySet().stream()
+                    .filter(system -> system.getValue() != 0)
+                    .map(Map.Entry::getKey)
+                    .toList();
             case "fw" -> List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
             case "hc" -> List.of("h11", "h12", "h23", "h24");
             case "rg" -> Stream.of(Locale.getISOCountries())
@@ -72,7 +73,7 @@ public final class LocaleExtensions {
     /// @param base     the locale to start from
     /// @param keywords the keywords, key to type
     /// @return the resulting locale
-    /// @throws IllformedLocaleException if a type is not well-formed
+    /// @throws java.util.IllformedLocaleException if a type is not well-formed
     public static Locale apply(final Locale base, final Map<String, String> keywords) {
         final var builder = new Locale.Builder().setLocale(base);
         keywords.forEach((key, type) ->

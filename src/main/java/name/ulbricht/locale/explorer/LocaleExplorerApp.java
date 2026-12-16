@@ -2,6 +2,7 @@ package name.ulbricht.locale.explorer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -44,6 +45,8 @@ public final class LocaleExplorerApp extends Application {
     public void init() {
         this.store = new PreferencesStore();
         this.state = new AppState(this.store.load());
+        // the settings hold a local date-time; this also sets its offset, in case it occurs twice
+        this.state.setNow(Instant.now());
     }
 
     @Override
@@ -75,9 +78,6 @@ public final class LocaleExplorerApp extends Application {
     }
 
     private void rebuild() {
-        if (this.scene == null) {
-            return;
-        }
         this.scene.setRoot(loadMainView());
         this.themeManager.apply();
         this.stage.setTitle(Messages.bundle(this.state.getUiLanguage()).getString("app.title"));

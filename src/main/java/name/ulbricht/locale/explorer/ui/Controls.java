@@ -1,22 +1,34 @@
 package name.ulbricht.locale.explorer.ui;
 
+import java.util.Locale;
+import java.util.Objects;
+import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.function.Function;
 
 import javafx.application.Platform;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.Pane;
 import javafx.scene.text.Font;
 import javafx.util.StringConverter;
 
 import name.ulbricht.locale.explorer.text.ScriptFonts;
+import name.ulbricht.locale.explorer.text.TextDirection;
 
 /// Small helpers shared by the controllers.
 final class Controls {
@@ -40,6 +52,39 @@ final class Controls {
         Clipboard.getSystemClipboard().setContent(content);
     }
 
+    /// Returns the text of an editable combo box.
+    ///
+    /// @param box the combo box
+    /// @return the text, empty if there is none
+    static String text(final ComboBox<String> box) {
+        return Objects.requireNonNullElse(box.getValue(), "");
+    }
+
+    /// Returns the orientation for a node that shows a text formatted for a locale.
+    ///
+    /// @param text   the text, may be `null`
+    /// @param locale the locale
+    /// @return the orientation
+    static NodeOrientation orientation(final String text, final Locale locale) {
+        return TextDirection.isRightToLeft(text, locale)
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT;
+    }
+
+    /// Creates a dialog with an error message, with the application name as title.
+    ///
+    /// The default title and header of an alert would be in the default language of the JVM.
+    ///
+    /// @param resources the messages of the UI language
+    /// @param message   the message
+    /// @return the dialog
+    static Alert errorAlert(final ResourceBundle resources, final String message) {
+        final var alert = new Alert(Alert.AlertType.ERROR, message);
+        alert.setTitle(resources.getString("app.title"));
+        alert.setHeaderText(null);
+        return alert;
+    }
+
     /// Shows an error message below an input, or hides the label if there is none.
     ///
     /// @param label   the error label
@@ -49,6 +94,48 @@ final class Controls {
         label.setText(visible ? message : "");
         label.setVisible(visible);
         label.setManaged(visible);
+    }
+
+    /// Names the input fields below a node for screen readers.
+    ///
+    /// The label directly before an input field in the same container becomes its label; a field
+    /// without a label is named by its prompt text. Works before the skins of tab and scroll panes
+    /// exist.
+    ///
+    /// @param node the root node of a view
+    static void nameInputs(final Node node) {
+        switch (node) {
+            case TabPane tabs -> tabs.getTabs().forEach(tab -> nameInputs(tab.getContent()));
+            case ScrollPane scrollPane -> nameInputs(scrollPane.getContent());
+            case Pane pane -> {
+                Node previous = null;
+                for (final var child : pane.getChildren()) {
+                    if (isInput(child)) {
+                        nameInput(child, previous);
+                    } else {
+                        nameInputs(child);
+                    }
+                    previous = child;
+                }
+            }
+            default -> {
+                // other nodes contain no input fields
+            }
+        }
+    }
+
+    private static boolean isInput(final Node node) {
+        return node instanceof TextInputControl || node instanceof ComboBoxBase<?> || node instanceof Spinner<?>;
+    }
+
+    private static void nameInput(final Node input, final Node previous) {
+        if (previous instanceof Label label) {
+            label.setLabelFor(input);
+        } else if (input instanceof TextInputControl field) {
+            field.setAccessibleText(field.getPromptText());
+        } else if (input instanceof ComboBoxBase<?> box) {
+            box.setAccessibleText(box.getPromptText());
+        }
     }
 
     /// Creates a converter for non-editable choice boxes and combo boxes.

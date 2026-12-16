@@ -43,4 +43,27 @@ class TextDirectionTest {
     void detectsDirection(final String tag, final boolean rightToLeft) {
         assertEquals(rightToLeft, TextDirection.isRightToLeft(Locale.forLanguageTag(tag)), tag);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+        // letters of one direction decide
+        "سنڌي, sd-IN, true",
+        "ਪੰਜਾਬੀ, pa-PK, false",
+        "EEEE d MMMM y, ar-EG, false",
+        "العربية, de-DE, true",
+        // otherwise the script the JDK uses for the locale
+        "-5, sd-IN, true",
+        "-5, pa-PK, false",
+        "-5, uz-AF, false",
+        "-5, kk-CN, false",
+        "-5, ar-EG, true",
+        "-5, he-IL, true",
+        "-5, de-DE, false",
+        "'‏5 USD ريال', ar-EG, true",
+        "'', fa-IR, true",
+        ", en-US, false",
+    })
+    void textsFollowTheirScript(final String text, final String tag, final boolean rightToLeft) {
+        assertEquals(rightToLeft, TextDirection.isRightToLeft(text, Locale.forLanguageTag(tag)), tag);
+    }
 }

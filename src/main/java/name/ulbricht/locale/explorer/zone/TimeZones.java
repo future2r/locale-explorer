@@ -104,7 +104,7 @@ public final class TimeZones {
                 Fact.of("zone.rule.fixed", String.valueOf(rules.isFixedOffset()), zoneCode + "rules.isFixedOffset();"),
                 Fact.of("zone.rule.transitionRules", String.valueOf(rules.getTransitionRules().size()),
                         zoneCode + "rules.getTransitionRules().size();"),
-                Fact.of("zone.rule.shortId", SHORT_ID_BY_ZONE.getOrDefault(zone.getId(), ""),
+                Fact.of("zone.rule.shortId", shortIds(zone),
                         "ZoneId.SHORT_IDS.entrySet().stream()\n"
                                 + "        .filter(entry -> entry.getValue().equals("
                                 + JavaCode.string(zone.getId()) + "))\n"

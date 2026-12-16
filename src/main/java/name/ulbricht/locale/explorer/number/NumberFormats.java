@@ -23,10 +23,15 @@ public final class NumberFormats {
 
     /// The kinds of formats offered for parsing.
     public enum Kind {
+        /// General numbers.
         NUMBER("NumberFormat.getNumberInstance(locale)"),
+        /// Numbers rounded to integers.
         INTEGER("NumberFormat.getIntegerInstance(locale)"),
+        /// Percentages.
         PERCENT("NumberFormat.getPercentInstance(locale)"),
+        /// Amounts in the currency of the locale.
         CURRENCY("NumberFormat.getCurrencyInstance(locale)"),
+        /// Compact numbers in short style, for example `12K`.
         COMPACT_SHORT("NumberFormat.getCompactNumberInstance(locale, NumberFormat.Style.SHORT)");
 
         private final String code;

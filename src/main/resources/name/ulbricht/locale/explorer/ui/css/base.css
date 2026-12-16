@@ -66,16 +66,6 @@
     -fx-pref-width: 14em;
 }
 
-.category-placeholder {
-    -fx-spacing: 0.6em;
-    -fx-padding: 1.2em;
-    -fx-alignment: top-left;
-}
-
-.category-title {
-    -fx-font-size: 1.4em;
-}
-
 /* Category views */
 
 .tab-content {
@@ -160,6 +150,10 @@
     -fx-border-color: -fx-box-border;
     -fx-border-radius: 4;
     -fx-min-width: 17em;
+}
+
+.month-sheet:focused {
+    -fx-border-color: -fx-focus-color;
 }
 
 .month-grid {

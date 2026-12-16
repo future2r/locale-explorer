@@ -3,14 +3,23 @@ package name.ulbricht.locale.explorer.model;
 /// The categories in the navigation list on the left.
 public enum Category {
 
+    /// Details, extensions and matching of locales.
     LOCALE("locale"),
+    /// Localized date and time formats.
     DATE_TIME("dateTime"),
+    /// Week rules, month sheets and calendar systems.
     CALENDAR("calendar"),
+    /// Names, rules and transitions of time zones.
     TIME_ZONES("timeZones"),
+    /// Number formats, symbols and parsing.
     NUMBERS("numbers"),
+    /// Currency formats and symbols.
     CURRENCY("currency"),
+    /// List and message formats, case mapping and `String.format`.
     LISTS_TEXT("listsText"),
+    /// Collation, text boundaries and normalization.
     SORTING("sorting"),
+    /// The running JVM and its defaults.
     SYSTEM("system");
 
     private final String id;

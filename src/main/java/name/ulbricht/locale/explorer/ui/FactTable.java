@@ -2,7 +2,6 @@ package name.ulbricht.locale.explorer.ui;
 
 import java.util.List;
 import java.util.ResourceBundle;
-import java.util.function.Consumer;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.NodeOrientation;
@@ -22,7 +21,7 @@ final class FactTable {
 
     private final TableView<Fact> table;
     private final ResourceBundle resources;
-    private final Consumer<String> codeSink;
+    private final CodePanel codePanel;
     private boolean restoring;
 
     /// Sets up the table.
@@ -35,7 +34,7 @@ final class FactTable {
               final CategoryContext context) {
         this.table = table;
         this.resources = context.resources();
-        this.codeSink = context.codeSink();
+        this.codePanel = context.codePanel();
 
         final var labelColumn = new TableColumn<Fact, String>(labelHeader);
         labelColumn.setSortable(false);
@@ -63,12 +62,12 @@ final class FactTable {
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.getSelectionModel().selectedItemProperty().subscribe(fact -> {
             if (fact != null && table.isFocused() && !this.restoring) {
-                this.codeSink.accept(fact.code());
+                this.codePanel.show(this, fact.code());
             }
         });
         table.focusedProperty().subscribe(focused -> {
             if (focused && selected() != null) {
-                this.codeSink.accept(selected().code());
+                this.codePanel.show(this, selected().code());
             }
         });
 
@@ -97,8 +96,11 @@ final class FactTable {
         } finally {
             this.restoring = false;
         }
+        final var code = selected() == null ? null : selected().code();
         if (this.table.isFocused()) {
-            this.codeSink.accept(selected() == null ? null : selected().code());
+            this.codePanel.show(this, code);
+        } else {
+            this.codePanel.update(this, code);
         }
     }
 

@@ -17,6 +17,7 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// The options a fresh number instance uses for the German locale.
     public static final NumberOptions DEFAULT = new NumberOptions(1, 0, 3, RoundingMode.HALF_EVEN, true);
 
+    /// Raises the maximum to the minimum number of fraction digits if it is smaller.
     public NumberOptions {
         maximumFractionDigits = Math.max(maximumFractionDigits, minimumFractionDigits);
     }

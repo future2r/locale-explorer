@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
@@ -26,6 +27,7 @@ final class FilterTable<T> {
 
     private final TableView<T> table;
     private final FilteredList<T> items;
+    private final SortedList<T> sorted;
     private final int total;
     private final TextField filterField;
     private final Label countLabel;
@@ -47,9 +49,23 @@ final class FilterTable<T> {
         this.countLabel = countLabel;
         this.context = context;
         // A filtered list cannot be sorted itself; the sorted view follows the column headers.
-        final var sorted = new SortedList<>(this.items);
-        sorted.comparatorProperty().bind(table.comparatorProperty());
-        table.setItems(sorted);
+        this.sorted = new SortedList<>(this.items);
+        this.sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.setItems(this.sorted);
+    }
+
+    /// Sorts the table again if the values of its cells changed so that the order is wrong now.
+    void restoreOrder() {
+        final var comparator = this.table.getComparator();
+        final var rows = this.table.getItems();
+        if (comparator == null || IntStream.range(1, rows.size())
+                .allMatch(index -> comparator.compare(rows.get(index - 1), rows.get(index)) <= 0)) {
+            return;
+        }
+        // a sorted list only sorts when its comparator changes
+        this.sorted.comparatorProperty().unbind();
+        this.sorted.setComparator(null);
+        this.sorted.comparatorProperty().bind(this.table.comparatorProperty());
     }
 
     /// Calls an action when a row is double-clicked.

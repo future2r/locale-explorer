@@ -17,7 +17,6 @@ import java.util.List;
 
 import javax.imageio.ImageIO;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,12 +26,6 @@ class AppIconsTest {
 
     private static final Path PACKAGING = Path.of("src/packaging");
     private static final List<Integer> WINDOW_SIZES = List.of(16, 20, 24, 32, 40, 48, 64, 128, 256);
-
-    /// The application module does not read `java.desktop`, which the tests need for `ImageIO`.
-    @BeforeAll
-    static void readImageIo() {
-        AppIconsTest.class.getModule().addReads(ModuleLayer.boot().findModule("java.desktop").orElseThrow());
-    }
 
     @Test
     void windowsGetEverySize() {

@@ -18,6 +18,8 @@ class LocalesTest {
         assertFalse(locales.isEmpty());
         assertFalse(locales.contains(Locale.ROOT));
         assertEquals(locales.stream().sorted(Comparator.comparing(Locale::toLanguageTag)).toList(), locales);
+        // the tag identifies the locale, so it must not occur twice
+        assertEquals(locales.size(), locales.stream().map(Locale::toLanguageTag).distinct().count());
     }
 
     @Test
@@ -26,6 +28,13 @@ class LocalesTest {
                 Locales.parseTags(" en-US, ,ar-EG,en-US, 123 "));
         assertTrue(Locales.parseTags(null).isEmpty());
         assertTrue(Locales.parseTags("  ").isEmpty());
+    }
+
+    @Test
+    void unicodeKeywordsAreListedInTheGivenOrder() {
+        final var locale = Locale.forLanguageTag("en-GB-u-fw-sun-nu-arab-rg-uszzzz");
+        assertEquals("rg-uszzzz · fw-sun", Locales.unicodeKeywords(locale, "rg", "cu", "fw"));
+        assertEquals("", Locales.unicodeKeywords(Locale.UK, "rg", "fw"));
     }
 
     @Test

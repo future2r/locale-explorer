@@ -3,7 +3,6 @@ package name.ulbricht.locale.explorer.ui;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
 import javafx.fxml.FXMLLoader;
@@ -42,17 +41,15 @@ final class CategoryViews {
     ///
     /// @param category the category
     /// @param context  the context passed to the controller
-    /// @return the view, or empty if the category is not implemented yet
-    static Optional<View> load(final Category category, final CategoryContext context) {
+    /// @return the view
+    static View load(final Category category, final CategoryContext context) {
         final var definition = DEFINITIONS.get(category);
-        if (definition == null) {
-            return Optional.empty();
-        }
         final var loader = new FXMLLoader(CategoryViews.class.getResource(definition.fxml()), context.resources());
         loader.setControllerFactory(_ -> definition.factory().apply(context));
         try {
             final Node node = loader.load();
-            return Optional.of(new View(node, loader.getController()));
+            Controls.nameInputs(node);
+            return new View(node, loader.getController());
         } catch (final IOException e) {
             throw new UncheckedIOException("Could not load " + definition.fxml(), e);
         }

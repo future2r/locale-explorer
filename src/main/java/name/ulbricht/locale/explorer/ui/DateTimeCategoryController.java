@@ -11,7 +11,6 @@ import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -34,7 +33,6 @@ import name.ulbricht.locale.explorer.datetime.TemporalKind;
 import name.ulbricht.locale.explorer.i18n.Messages;
 import name.ulbricht.locale.explorer.model.AppState;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
-import name.ulbricht.locale.explorer.text.TextDirection;
 
 /// Controller of the "Date and time" category.
 public final class DateTimeCategoryController implements CategoryController {
@@ -220,11 +218,11 @@ public final class DateTimeCategoryController implements CategoryController {
     private boolean updateSkeletons() {
         final var list = new ArrayList<String>();
         var valid = true;
+        showError(this.skeletonError, null);
         if (!this.skeleton.isEmpty()) {
             try {
                 DateTimeFormatter.ofLocalizedPattern(this.skeleton);
                 list.add(this.skeleton);
-                showError(this.skeletonError, null);
             } catch (final IllegalArgumentException e) {
                 valid = false;
                 showError(this.skeletonError, Messages.format(this.resources, "datetime.skeleton.invalid",
@@ -269,7 +267,10 @@ public final class DateTimeCategoryController implements CategoryController {
 
     private void initNames() {
         this.namesLocaleBox.setConverter(readOnly(Locale::toLanguageTag));
-        this.namesLocaleBox.setOnAction(_ -> this.namesTable.refresh());
+        this.namesLocaleBox.setOnAction(_ -> {
+            this.namesTable.refresh();
+            this.context.codePanel().update(this.namesTable, nameCode());
+        });
         this.namesKindBox.getItems().setAll(DateTimeNames.Kind.values());
         this.namesKindBox.setConverter(readOnly(kind -> this.resources.getString(switch (kind) {
             case MONTHS -> "datetime.names.months";
@@ -282,6 +283,7 @@ public final class DateTimeCategoryController implements CategoryController {
         this.namesKindBox.valueProperty().subscribe(kind -> {
             if (kind != null) {
                 this.namesTable.getItems().setAll(kind.samples());
+                this.context.codePanel().update(this.namesTable, nameCode());
             }
         });
 
@@ -299,17 +301,22 @@ public final class DateTimeCategoryController implements CategoryController {
         this.namesTable.getColumns().setAll(columns);
         this.namesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         this.namesTable.getSelectionModel().setCellSelectionEnabled(true);
-        this.namesTable.getFocusModel().focusedCellProperty().subscribe(position -> {
-            if (this.namesTable.isFocused() && position != null && position.getTableColumn() != null
-                    && position.getTableColumn().getUserData() instanceof TextStyle style
-                    && position.getRow() >= 0 && position.getRow() < this.namesTable.getItems().size()) {
-                final var sample = this.namesTable.getItems().get(position.getRow());
-                this.context.codeSink().accept(this.namesKindBox.getValue().code(sample, style,
-                        this.namesLocaleBox.getValue()));
-            }
-        });
+        this.context.codePanel().follow(this.namesTable, this.namesTable.getFocusModel().focusedCellProperty(),
+                this::nameCode);
 
         this.namesKindBox.setValue(DateTimeNames.Kind.MONTHS);
+    }
+
+    /// Returns the Java code of the focused name, or `null` if there is none.
+    private String nameCode() {
+        final var position = this.namesTable.getFocusModel().getFocusedCell();
+        if (position != null && position.getTableColumn() != null
+                && position.getTableColumn().getUserData() instanceof TextStyle style
+                && position.getRow() >= 0 && position.getRow() < this.namesTable.getItems().size()) {
+            return this.namesKindBox.getValue().code(this.namesTable.getItems().get(position.getRow()), style,
+                    this.namesLocaleBox.getValue());
+        }
+        return null;
     }
 
     private TableColumn<TemporalAccessor, String> nameColumn(final TextStyle style) {
@@ -325,8 +332,7 @@ public final class DateTimeCategoryController implements CategoryController {
                 final var locale = DateTimeCategoryController.this.namesLocaleBox.getValue();
                 setText(empty ? null : item);
                 Controls.applyScriptFont(this, empty ? null : item);
-                setNodeOrientation(locale != null && TextDirection.isRightToLeft(locale)
-                        ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
+                setNodeOrientation(locale == null ? NodeOrientation.INHERIT : Controls.orientation(item, locale));
                 var differs = false;
                 if (!empty && style.isStandalone() && getTableRow() != null && getTableRow().getItem() != null) {
                     differs = !item.equals(name(getTableRow().getItem(), style.asNormal()));
@@ -383,10 +389,7 @@ public final class DateTimeCategoryController implements CategoryController {
         if (this.parserBox.getValue() == null || this.resolverBox.getValue() == null) {
             return;
         }
-        final var text = Objects.requireNonNullElse(this.parseInputBox.getValue(), "");
-        this.parsing.setRows(DateTimeParsing.rows(text, this.parserBox.getValue(), this.resolverBox.getValue(),
-                dateTime()));
+        this.parsing.setRows(DateTimeParsing.rows(Controls.text(this.parseInputBox), this.parserBox.getValue(),
+                this.resolverBox.getValue(), dateTime()));
     }
-
-    // --- Helpers -----------------------------------------------------------------------------
 }

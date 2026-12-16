@@ -44,7 +44,8 @@ public final class ThemeManager {
             this.scene.getStylesheets().setAll(BASE_CSS);
         }
         if (this.scene.getRoot() != null) {
-            this.scene.getRoot().setStyle("-fx-font-size: %dpx;".formatted(this.state.getFontSize()));
+            // not with a format string: the default locale may have other digits, which are invalid in CSS
+            this.scene.getRoot().setStyle("-fx-font-size: " + this.state.getFontSize() + "px;");
         }
     }
 

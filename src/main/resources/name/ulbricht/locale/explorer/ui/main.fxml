@@ -27,8 +27,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="name.ulbricht.locale.explorer.ui.MainController"
-            styleClass="main-window">
+            fx:controller="name.ulbricht.locale.explorer.ui.MainController">
     <top>
         <VBox>
             <HBox styleClass="title-bar">
@@ -49,7 +48,7 @@
                     <items>
                         <CustomMenuItem hideOnClick="false">
                             <content>
-                                <GridPane styleClass="settings-panel">
+                                <GridPane fx:id="settingsPanel" styleClass="settings-panel">
                                     <columnConstraints>
                                         <ColumnConstraints/>
                                         <ColumnConstraints minWidth="160"/>
@@ -109,9 +108,8 @@
     <center>
         <SplitPane orientation="VERTICAL" dividerPositions="0.78">
             <StackPane fx:id="categoryHost" styleClass="category-host"/>
-            <TitledPane text="%code.title" styleClass="code-pane" collapsible="true" expanded="true">
-                <TextArea fx:id="codeArea" editable="false" wrapText="false" styleClass="mono"
-                          text="%code.none"/>
+            <TitledPane text="%code.title" collapsible="true" expanded="true">
+                <TextArea fx:id="codeArea" editable="false" wrapText="false" styleClass="mono"/>
             </TitledPane>
         </SplitPane>
     </center>

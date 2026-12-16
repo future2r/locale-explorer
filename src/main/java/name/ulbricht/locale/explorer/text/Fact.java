@@ -14,6 +14,7 @@ import java.util.List;
 /// @param code      the Java code
 public record Fact(String labelKey, List<String> labelArgs, String value, String valueKey, String code) {
 
+    /// Copies the label arguments, so that the record is immutable.
     public Fact {
         labelArgs = List.copyOf(labelArgs);
     }

@@ -72,7 +72,8 @@ public final class LocaleDetails {
                 LocaleProperty.of("locale.prop.direction",
                         locale -> TextDirection.isRightToLeft(locale) ? "RTL" : "LTR",
                         locale -> "// No Java API: derived from the script subtag, the region or the language.\n"
-                                + JavaCode.withLocale(locale, "locale.getScript();", "locale.getLanguage();")),
+                                + JavaCode.withLocale(locale, "locale.getScript();", "locale.getCountry();",
+                                        "locale.getLanguage();")),
                 LocaleProperty.of("locale.prop.available", LocaleDetails::availability,
                         locale -> JavaCode.withLocale(locale,
                                 Locales.isAvailableCode("dateFormat", "DateFormat.getAvailableLocales()"),

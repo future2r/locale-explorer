@@ -9,11 +9,17 @@ import java.time.temporal.TemporalAccessor;
 /// of the point.
 public enum TemporalKind {
 
+    /// Date, time, offset and zone.
     ZONED_DATE_TIME("ZonedDateTime", "zonedDateTime"),
+    /// Date, time and offset.
     OFFSET_DATE_TIME("OffsetDateTime", "zonedDateTime.toOffsetDateTime()"),
+    /// Date and time without zone.
     LOCAL_DATE_TIME("LocalDateTime", "zonedDateTime.toLocalDateTime()"),
+    /// Only the date.
     LOCAL_DATE("LocalDate", "zonedDateTime.toLocalDate()"),
+    /// Only the time.
     LOCAL_TIME("LocalTime", "zonedDateTime.toLocalTime()"),
+    /// The instant, which has no calendar fields.
     INSTANT("Instant", "zonedDateTime.toInstant()");
 
     private final String typeName;

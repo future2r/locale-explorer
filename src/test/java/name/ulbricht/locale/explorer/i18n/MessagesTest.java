@@ -11,7 +11,11 @@ import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -62,6 +66,21 @@ class MessagesTest {
                 assertTrue(!formatted.contains("{"), key + " in " + language);
             }
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(UiLanguage.class)
+    void everyLanguageUsesThePlaceholdersOfTheBase(final UiLanguage language) throws IOException {
+        final var base = load("messages.properties");
+        final var bundle = Messages.bundle(language);
+        for (final var key : base.stringPropertyNames()) {
+            assertEquals(placeholders(base.getProperty(key)), placeholders(bundle.getString(key)),
+                    key + " in " + language);
+        }
+    }
+
+    private static Set<String> placeholders(final String text) {
+        return Pattern.compile("\\{\\d").matcher(text).results().map(MatchResult::group).collect(Collectors.toSet());
     }
 
     @Test

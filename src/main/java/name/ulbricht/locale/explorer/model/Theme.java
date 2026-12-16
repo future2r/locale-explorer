@@ -5,7 +5,9 @@ public enum Theme {
 
     /// Follows the color scheme of the operating system.
     SYSTEM,
+    /// Always light.
     LIGHT,
+    /// Always dark.
     DARK;
 
     /// Returns the key of the translated name.

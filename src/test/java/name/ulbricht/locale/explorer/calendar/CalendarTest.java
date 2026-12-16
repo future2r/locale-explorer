@@ -14,6 +14,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 import name.ulbricht.locale.explorer.text.LocaleProperty;
+import name.ulbricht.locale.explorer.text.Locales;
 
 class CalendarTest {
 
@@ -35,7 +36,7 @@ class CalendarTest {
     }
 
     @Test
-    void turnOfYearHighlightsDiffringWeekYears() {
+    void turnOfYearHighlightsDifferingWeekYears() {
         final var rows = WeekRules.turnOfYearRows(2026, Locale.GERMAN);
         assertEquals(10, rows.size());
         final var dec29 = rows.get(3);
@@ -70,6 +71,21 @@ class CalendarTest {
         final var first = sheet.weeks().stream().flatMap(week -> week.days().stream())
                 .filter(day -> day.date().equals(LocalDate.of(2026, 11, 1))).findFirst().orElseThrow();
         assertEquals("1", first.text());
+    }
+
+    @Test
+    void monthTitleFollowsTheOrderOfTheLocale() {
+        final var month = YearMonth.of(2026, 11);
+        assertEquals("2026年11月", MonthSheet.title(month, Locale.JAPAN));
+        assertEquals("noviembre de 2026", MonthSheet.title(month, Locale.forLanguageTag("es-ES")));
+        for (final var locale : Locales.available()) {
+            assertFalse(MonthSheet.title(month, locale).isEmpty(), locale.toLanguageTag());
+        }
+    }
+
+    @Test
+    void monthSheetCodeIsGregorianLikeTheSheet() {
+        assertTrue(MonthSheet.code(YearMonth.of(2026, 11), US).contains(".withChronology(IsoChronology.INSTANCE)"));
     }
 
     @Test

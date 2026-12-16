@@ -1,5 +1,7 @@
 package name.ulbricht.locale.explorer.text;
 
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.Locale;
 
 /// Builds snippets of Java source code for the code panel.
@@ -32,11 +34,19 @@ public final class JavaCode {
         return code.toString();
     }
 
+    /// Returns a declaration of a variable `date` with the given value.
+    ///
+    /// @param date the value
+    /// @return for example `var date = LocalDate.parse("2026-11-24");`
+    public static String localDate(final LocalDate date) {
+        return "var date = LocalDate.parse(" + string(date.toString()) + ");";
+    }
+
     /// Returns a declaration of a variable `zonedDateTime` with the given value.
     ///
     /// @param dateTime the value
     /// @return for example `var zonedDateTime = ZonedDateTime.parse("2026-11-24T14:35:07+01:00[Europe/Berlin]");`
-    public static String zonedDateTime(final java.time.ZonedDateTime dateTime) {
+    public static String zonedDateTime(final ZonedDateTime dateTime) {
         return "var zonedDateTime = ZonedDateTime.parse(" + string(dateTime.toString()) + ");";
     }
 

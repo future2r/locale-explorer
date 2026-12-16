@@ -22,6 +22,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.util.Subscription;
 
+import name.ulbricht.locale.explorer.export.TableExport;
 import name.ulbricht.locale.explorer.model.AppState;
 import name.ulbricht.locale.explorer.system.SystemInfo;
 import name.ulbricht.locale.explorer.system.SystemInfo.Experiment;
@@ -149,12 +150,9 @@ public final class SystemCategoryController implements CategoryController {
                 pseudoClassStateChanged(DIFFERS, row != null && !SystemInfo.originalValue(row).equals(item));
             }
         });
-        this.experimentTable.getSelectionModel().selectedItemProperty().subscribe(experiment -> {
-            if (experiment != null) {
-                this.context.codeSink().accept(experiment.call()
-                        + ";\n// depends on Locale.getDefault() and TimeZone.getDefault()");
-            }
-        });
+        final var selected = this.experimentTable.getSelectionModel().selectedItemProperty();
+        this.context.codePanel().follow(this.experimentTable, selected,
+                () -> selected.get() == null ? null : selected.get().code());
         this.experimentTable.getItems().setAll(SystemInfo.EXPERIMENTS);
     }
 
@@ -203,17 +201,10 @@ public final class SystemCategoryController implements CategoryController {
     }
 
     private void appendSection(final StringBuilder markdown, final String title, final List<Fact> facts) {
-        markdown.append("\n## ").append(title).append("\n\n");
-        markdown.append("| ").append(this.resources.getString("common.property")).append(" | ")
-                .append(this.resources.getString("common.value")).append(" |\n|---|---|\n");
-        for (final var fact : facts) {
-            final var label = FactTable.label(fact, this.resources);
-            final var value = FactTable.value(fact, this.resources);
-            markdown.append("| ").append(escape(label)).append(" | ").append(escape(value)).append(" |\n");
-        }
-    }
-
-    private static String escape(final String text) {
-        return text.replace("|", "\\|").replace("\n", " ");
+        final var rows = facts.stream()
+                .map(fact -> List.of(FactTable.label(fact, this.resources), FactTable.value(fact, this.resources)))
+                .toList();
+        markdown.append("\n## ").append(title).append("\n\n").append(TableExport.markdownTable(new TableExport.Table(
+                List.of(this.resources.getString("common.property"), this.resources.getString("common.value")), rows)));
     }
 }

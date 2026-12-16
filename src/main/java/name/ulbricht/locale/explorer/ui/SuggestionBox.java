@@ -138,8 +138,8 @@ final class SuggestionBox {
 
     private void putDescriptions(final List<Suggestion> suggestions) {
         for (final var suggestion : suggestions) {
-            final var key = suggestion.descriptionKey();
-            this.descriptions.put(suggestion.value(), key == null ? "" : this.context.resources().getString(key));
+            this.descriptions.put(suggestion.value(),
+                    this.context.resources().getString(suggestion.descriptionKey()));
         }
     }
 

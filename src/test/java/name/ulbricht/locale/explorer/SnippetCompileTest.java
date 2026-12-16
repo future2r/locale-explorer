@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.ResolverStyle;
@@ -16,11 +17,13 @@ import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
+import java.util.Locale.FilteringMode;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import name.ulbricht.locale.explorer.calendar.Chronologies;
+import name.ulbricht.locale.explorer.calendar.MonthSheet;
 import name.ulbricht.locale.explorer.calendar.WeekRules;
 import name.ulbricht.locale.explorer.currency.Currencies;
 import name.ulbricht.locale.explorer.datetime.DateTimeFormats;
@@ -31,18 +34,19 @@ import name.ulbricht.locale.explorer.datetime.TemporalKind;
 import name.ulbricht.locale.explorer.lists.TextFormats;
 import name.ulbricht.locale.explorer.locale.LocaleDetails;
 import name.ulbricht.locale.explorer.locale.LocaleExtensions;
+import name.ulbricht.locale.explorer.locale.LocaleMatching;
 import name.ulbricht.locale.explorer.number.NumberFormats;
 import name.ulbricht.locale.explorer.number.NumberOptions;
 import name.ulbricht.locale.explorer.sorting.TextCollation;
 import name.ulbricht.locale.explorer.system.SystemInfo;
 import name.ulbricht.locale.explorer.text.Fact;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
+import name.ulbricht.locale.explorer.text.Locales;
 import name.ulbricht.locale.explorer.zone.TimeZones;
 
 /// Compiles the Java code shown in the code panel, so that every snippet a user copies compiles.
 ///
 /// The snippets are compiled with `javac` of the running JDK in a separate process.
-/// `TextCollation.boundaryRows` is left out on purpose: its code elides the loop body.
 class SnippetCompileTest {
 
     private static final List<Locale> LOCALES = List.of(
@@ -105,6 +109,7 @@ class SnippetCompileTest {
         rows.addAll(TextCollation.sortRows(List.of("a", "ä", "z"), TextCollation.STRENGTHS.getFirst(),
                 TextCollation.DECOMPOSITIONS.getFirst(), Locale.GERMAN));
         rows.addAll(TextCollation.compareRows("a", "ä", TextCollation.DECOMPOSITIONS.getFirst()));
+        rows.addAll(TextCollation.boundaryRows("Er kam. Schön?"));
         for (final var row : rows) {
             for (final var locale : LOCALES) {
                 snippets.add(row.code().apply(locale));
@@ -121,6 +126,12 @@ class SnippetCompileTest {
         facts.addAll(TextCollation.plainComparisons("a", "ä"));
         facts.addAll(TextCollation.normalizationFacts("é"));
         facts.forEach(fact -> snippets.add(fact.code()));
+        SystemInfo.EXPERIMENTS.forEach(experiment -> snippets.add(experiment.code()));
+        snippets.add(MonthSheet.code(YearMonth.of(2026, 11), Locale.GERMANY));
+        for (final var candidates : List.of(Locales.AVAILABLE_CODE, Locales.listCode(List.of()),
+                Locales.listCode(LOCALES))) {
+            snippets.add(LocaleMatching.code("de, en;q=0.5", candidates, FilteringMode.AUTOSELECT_FILTERING));
+        }
 
         for (final var kind : DateTimeNames.Kind.values()) {
             for (final var sample : kind.samples()) {
@@ -147,5 +158,4 @@ class SnippetCompileTest {
         process.waitFor();
         assertEquals(0, process.exitValue(), snippets.size() + " snippets, javac output:\n" + output);
     }
-
 }

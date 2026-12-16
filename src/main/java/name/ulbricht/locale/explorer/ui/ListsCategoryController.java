@@ -2,10 +2,10 @@ package name.ulbricht.locale.explorer.ui;
 
 import static name.ulbricht.locale.explorer.ui.Controls.readOnly;
 import static name.ulbricht.locale.explorer.ui.Controls.showError;
+import static name.ulbricht.locale.explorer.ui.Controls.text;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
@@ -161,10 +161,6 @@ public final class ListsCategoryController implements CategoryController {
     private void updateDateTimeDependent() {
         updateMessages(false);
         updateFormats();
-    }
-
-    private static String text(final ComboBox<String> box) {
-        return Objects.requireNonNullElse(box.getValue(), "");
     }
 
     // --- ListFormat --------------------------------------------------------------------------

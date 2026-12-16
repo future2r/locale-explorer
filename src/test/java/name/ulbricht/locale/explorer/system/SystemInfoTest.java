@@ -34,17 +34,24 @@ class SystemInfoTest {
     }
 
     @Test
-    void experimentsUseTheGivenDefaultsAndRestoreThePrevious() {
+    void experimentsFollowTheDefaultsExceptTheControls() {
         final var before = SystemInfo.Defaults.current();
         final var turkish = new SystemInfo.Defaults(Locale.forLanguageTag("tr-TR"), Locale.forLanguageTag("tr-TR"),
                 Locale.forLanguageTag("tr-TR"), TimeZone.getTimeZone("Asia/Tokyo"));
-        final var upper = SystemInfo.EXPERIMENTS.getFirst();
-        assertEquals("TİTLE", turkish.evaluate(upper));
-        assertEquals(before, SystemInfo.Defaults.current());
         final var english = new SystemInfo.Defaults(Locale.US, Locale.US, Locale.US, TimeZone.getTimeZone("UTC"));
-        assertEquals("TITLE", english.evaluate(upper));
-        assertEquals("1234.5", english.evaluate(SystemInfo.EXPERIMENTS.get(3)));
-        assertEquals("1234.5", turkish.evaluate(SystemInfo.EXPERIMENTS.get(3)));
+        final var upper = SystemInfo.EXPERIMENTS.getFirst();
+        final var control = SystemInfo.EXPERIMENTS.get(3);
+        try {
+            turkish.apply();
+            assertEquals(turkish, SystemInfo.Defaults.current());
+            assertEquals("TİTLE", upper.evaluate());
+            assertEquals("1234.5", control.evaluate());
+            english.apply();
+            assertEquals("TITLE", upper.evaluate());
+            assertEquals("1234.5", control.evaluate());
+        } finally {
+            before.apply();
+        }
     }
 
     @Test
@@ -59,6 +66,6 @@ class SystemInfoTest {
             defaults.apply();
         }
         assertThrows(IllegalArgumentException.class,
-                () -> SystemInfo.originalValue(new SystemInfo.Experiment("x", () -> "x")));
+                () -> SystemInfo.originalValue(new SystemInfo.Experiment("x", "x;", () -> "x")));
     }
 }

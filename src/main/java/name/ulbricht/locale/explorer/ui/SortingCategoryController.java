@@ -1,11 +1,11 @@
 package name.ulbricht.locale.explorer.ui;
 
 import static name.ulbricht.locale.explorer.ui.Controls.readOnly;
+import static name.ulbricht.locale.explorer.ui.Controls.text;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.stream.Stream;
 
@@ -144,10 +144,6 @@ public final class SortingCategoryController implements CategoryController {
                 ? this.state.columnLocales()
                 : BOUNDARY_LOCALES);
         updateSorting();
-    }
-
-    private static String text(final ComboBox<String> box) {
-        return Objects.requireNonNullElse(box.getValue(), "");
     }
 
     // --- Sorting -----------------------------------------------------------------------------

@@ -18,7 +18,7 @@ zone and some sample values, and see how the JDK formats them, side by side.
 | **Date and time** | `DateTimeFormatter.ofLocalized…` in `SHORT`, `MEDIUM`, `LONG` and `FULL` with the resulting patterns, `ofLocalizedPattern` skeletons, month and weekday names (full, short, narrow, standalone), eras, AM/PM, day periods, legacy `SimpleDateFormat` for comparison |
 | **Calendar and week** | `WeekFields` (first day of week, minimal days, week numbers), chronologies (ISO, Japanese, Thai Buddhist, Hijrah, Minguo) |
 | **Time zones** | `ZoneId`, offsets, zone names in the `FULL`, `SHORT` and `NARROW` text styles and as pattern letters, upcoming DST transitions, the same instant in several zones |
-| **Numbers** | Number, integer and percent formats, `CompactNumberFormat` (short and long), all `DecimalFormatSymbols`, alternative numbering systems, parsing |
+| **Numbers** | Number, integer and percent formats, `CompactNumberFormat` (short and long), `DecimalFormatSymbols`, alternative numbering systems, parsing |
 | **Currency** | The locale's currency, symbol vs. code, display name, fraction digits, accounting format |
 | **Lists and text** | `ListFormat` (standard, or, unit × full, short, narrow), `MessageFormat` and `ChoiceFormat`, `String.format`, locale-sensitive case mapping |
 | **Sorting and text boundaries** | `Collator` with strengths and sample words, `BreakIterator` (characters, words, sentences, lines), `Normalizer` |
@@ -33,7 +33,7 @@ as Markdown or CSV.
 - UI language: German, English, French, Spanish, Simplified Chinese and Arabic, switchable
   at runtime. This is independent of the locale being examined. Arabic mirrors the layout
   (right-to-left); code, locale tags, zone IDs and patterns stay left-to-right.
-- Result cells use the text direction of the examined locale, not of the UI language.
+- Result cells use the text direction of the shown text, not of the UI language.
 - Light and dark theme, or follow the operating system setting.
 - Language, theme and font size live in a drop-down settings panel.
 - The sample instant is picked with a date picker and a time field; "Now" takes the current

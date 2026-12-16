@@ -8,11 +8,11 @@ import java.util.Comparator;
 import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
+import name.ulbricht.locale.explorer.text.Locales;
 
 /// Rows for the currency category.
 public final class Currencies {
@@ -155,17 +155,10 @@ public final class Currencies {
                 LocaleProperty.of("currency.locale.nameOwn",
                         locale -> Currency.getInstance(locale).getDisplayName(locale),
                         locale -> JavaCode.withLocale(locale, "Currency.getInstance(locale).getDisplayName(locale);")),
-                LocaleProperty.of("currency.locale.extensions", Currencies::extensions,
+                LocaleProperty.of("currency.locale.extensions", locale -> Locales.unicodeKeywords(locale, "cu", "rg"),
                         locale -> JavaCode.withLocale(locale,
                                 "locale.getUnicodeLocaleType(\"cu\");",
                                 "locale.getUnicodeLocaleType(\"rg\");")));
-    }
-
-    private static String extensions(final Locale locale) {
-        return Stream.of("cu", "rg")
-                .filter(key -> locale.getUnicodeLocaleType(key) != null)
-                .map(key -> key + "-" + locale.getUnicodeLocaleType(key))
-                .collect(Collectors.joining(" · "));
     }
 
     // --- Symbols -----------------------------------------------------------------------------

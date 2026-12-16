@@ -2,18 +2,22 @@ package name.ulbricht.locale.explorer.ui;
 
 import static name.ulbricht.locale.explorer.ui.Controls.showError;
 
+import java.text.Collator;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.function.Predicate;
 
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
@@ -54,6 +58,7 @@ public final class TimeZoneCategoryController implements CategoryController {
     private ZoneId zone;
     private int filterYear;
     private int zoneYear;
+    private List<Suggestion> suggestions = List.of();
     private LocaleTable names;
     private LocaleTable world;
     private FactTable rules;
@@ -95,7 +100,7 @@ public final class TimeZoneCategoryController implements CategoryController {
     @FXML
     private TableColumn<ZoneId, String> allIdColumn;
     @FXML
-    private TableColumn<ZoneId, String> allOffsetColumn;
+    private TableColumn<ZoneId, ZoneOffset> allOffsetColumn;
     @FXML
     private TableColumn<ZoneId, String> allNameColumn;
     @FXML
@@ -189,7 +194,7 @@ public final class TimeZoneCategoryController implements CategoryController {
     }
 
     /// Rebuilds what depends on the zone and on the year of the toolbar instant: the names,
-    /// the gap and overlap suggestions, and everything that depends on the instant.
+    /// the date-time checked for gaps and overlaps, and everything that depends on the instant.
     private void updateZoneDependent() {
         // also replaces an invalid text left in the zone box
         this.zoneBox.setValue(this.zone.getId());
@@ -197,20 +202,27 @@ public final class TimeZoneCategoryController implements CategoryController {
         this.zoneYear = this.state.getDateTime().getYear();
         this.names.setRows(TimeZones.nameRows(this.zone, this.zoneYear));
         updateInstantDependent();
+        this.localDateTimeSuggestions.setValue(this.suggestions.getFirst().value());
+    }
 
-        final var suggestions = new ArrayList<Suggestion>();
+    /// Suggests local date-times in the next gaps and overlaps and the one of the toolbar.
+    private void updateSuggestions() {
+        final var current = new ArrayList<Suggestion>();
         for (final var example : TimeZones.examples(this.zone, instant())) {
-            suggestions.add(new Suggestion(example.dateTime().toString(),
+            current.add(new Suggestion(example.dateTime().toString(),
                     example.gap() ? "suggest.zone.gap" : "suggest.zone.overlap"));
         }
         final var normal = this.state.getDateTime().truncatedTo(ChronoUnit.MINUTES).toString();
-        suggestions.add(new Suggestion(normal, "suggest.zone.toolbar"));
-        this.localDateTimeSuggestions.setSuggestions(suggestions);
-        this.localDateTimeSuggestions.setValue(suggestions.getFirst().value());
+        current.add(new Suggestion(normal, "suggest.zone.toolbar"));
+        // in live mode, most seconds change nothing
+        if (!current.equals(this.suggestions)) {
+            this.suggestions = current;
+            this.localDateTimeSuggestions.setSuggestions(current);
+        }
     }
 
     private void updateDateTimeDependent() {
-        if (this.zone != null && this.state.getDateTime().getYear() != this.zoneYear) {
+        if (this.state.getDateTime().getYear() != this.zoneYear) {
             updateZoneDependent();
         } else {
             updateInstantDependent();
@@ -218,14 +230,13 @@ public final class TimeZoneCategoryController implements CategoryController {
     }
 
     private void updateInstantDependent() {
-        if (this.zone == null) {
-            return;
-        }
         this.rules.setFacts(TimeZones.ruleFacts(this.zone, instant()));
         this.transitions.setFacts(TimeZones.transitionFacts(this.zone, instant(), 6));
         this.world.setRows(TimeZones.worldClockRows(this.worldZones, instant()));
+        updateSuggestions();
         // offsets in "All zones" depend on the instant, the filters on the instant and the year
         this.allTable.refresh();
+        this.all.restoreOrder();
         if (this.state.getDateTime().getYear() != this.filterYear || this.unusualCheck.isSelected()) {
             updateFilter();
         }
@@ -298,10 +309,12 @@ public final class TimeZoneCategoryController implements CategoryController {
                 this.countLabel, this.context);
         this.allTable.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         this.allIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getId()));
-        this.allOffsetColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                features.getValue().getRules().getOffset(instant()).getId()));
+        this.allOffsetColumn.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(
+                features.getValue().getRules().getOffset(instant())));
+        this.allOffsetColumn.setComparator(Comparator.comparingInt(ZoneOffset::getTotalSeconds));
         this.allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 TimeZones.displayName(features.getValue(), this.uiLocale)));
+        this.allNameColumn.setComparator(Collator.getInstance(this.uiLocale)::compare);
         this.allDstColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 TimeZones.hasDaylightSaving(features.getValue(), this.state.getDateTime().getYear()) ? "✓" : ""));
         this.allShortIdColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(

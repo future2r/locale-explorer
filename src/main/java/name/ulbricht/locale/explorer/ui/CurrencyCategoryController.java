@@ -4,6 +4,7 @@ import static name.ulbricht.locale.explorer.ui.Controls.showError;
 import static name.ulbricht.locale.explorer.ui.Controls.readOnly;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
@@ -143,7 +144,9 @@ public final class CurrencyCategoryController implements CategoryController {
         this.formats.setLocales(locales);
         this.localeCurrency.setLocales(locales);
         updateSymbolLocales();
+        // the symbols depend on the main locale
         this.allTable.refresh();
+        this.all.restoreOrder();
     }
 
     // --- Formats -----------------------------------------------------------------------------
@@ -226,6 +229,7 @@ public final class CurrencyCategoryController implements CategoryController {
                 String.valueOf(features.getValue().getDefaultFractionDigits())));
         this.allNameColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 features.getValue().getDisplayName(this.uiLocale)));
+        this.allNameColumn.setComparator(Collator.getInstance(this.uiLocale)::compare);
         this.allSymbolColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 features.getValue().getSymbol(this.state.getMainLocale())));
         this.all.onDoubleClick(this::useCurrency);

@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.function.Consumer;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.css.PseudoClass;
@@ -22,13 +21,12 @@ import javafx.scene.shape.Rectangle;
 import name.ulbricht.locale.explorer.i18n.Messages;
 import name.ulbricht.locale.explorer.text.CodePoints;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
-import name.ulbricht.locale.explorer.text.TextDirection;
 
 /// Shows [LocaleProperty] rows with one column per locale.
 ///
-/// Each locale column takes the text direction of its locale. Selecting a cell sends the Java
-/// code for that row and locale to the code panel; the context menu copies the value, the
-/// code or the code points.
+/// Each value is displayed in the direction of its text. Selecting a cell sends the Java code for
+/// that row and locale to the code panel; the context menu copies the value, the code or the code
+/// points.
 final class LocaleTable {
 
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty-value");
@@ -39,7 +37,7 @@ final class LocaleTable {
 
     private final TableView<LocaleProperty> table;
     private final ResourceBundle resources;
-    private final Consumer<String> codeSink;
+    private final CodePanel codePanel;
     private final TableColumn<LocaleProperty, String> labelColumn;
     private List<Locale> locales = List.of();
     private boolean visualize;
@@ -53,7 +51,7 @@ final class LocaleTable {
     LocaleTable(final TableView<LocaleProperty> table, final String labelHeader, final CategoryContext context) {
         this.table = table;
         this.resources = context.resources();
-        this.codeSink = context.codeSink();
+        this.codePanel = context.codePanel();
 
         this.labelColumn = new TableColumn<>(labelHeader);
         this.labelColumn.setSortable(false);
@@ -81,12 +79,12 @@ final class LocaleTable {
         // also get a focused cell when their rows are set.
         table.getFocusModel().focusedCellProperty().subscribe(position -> {
             if (table.isFocused() && !this.restoring) {
-                showCode(position);
+                this.codePanel.show(this, code(position));
             }
         });
         table.focusedProperty().subscribe(focused -> {
             if (focused) {
-                showCode(table.getFocusModel().getFocusedCell());
+                this.codePanel.show(this, code(table.getFocusModel().getFocusedCell()));
             }
         });
         table.setContextMenu(contextMenu());
@@ -160,8 +158,11 @@ final class LocaleTable {
         } finally {
             this.restoring = false;
         }
+        final var code = code(this.table.getFocusModel().getFocusedCell());
         if (this.table.isFocused()) {
-            showCode(this.table.getFocusModel().getFocusedCell());
+            this.codePanel.show(this, code);
+        } else {
+            this.codePanel.update(this, code);
         }
     }
 
@@ -206,12 +207,8 @@ final class LocaleTable {
         column.setSortable(false);
         column.setPrefWidth(200);
         column.setCellValueFactory(features -> new ReadOnlyStringWrapper(value(features.getValue(), locale)));
-        final var orientation = TextDirection.isRightToLeft(locale)
-                ? NodeOrientation.RIGHT_TO_LEFT
-                : NodeOrientation.LEFT_TO_RIGHT;
         column.setCellFactory(_ -> new TableCell<>() {
             {
-                setNodeOrientation(orientation);
                 // Highlighted values never wrap; cut them off at the cell border instead.
                 final var clip = new Rectangle();
                 clip.widthProperty().bind(widthProperty());
@@ -227,6 +224,7 @@ final class LocaleTable {
                         && CodePoints.hasSpecialCharacters(item);
                 setText(empty || item == null || marked ? null : blank ? NO_VALUE : item);
                 setGraphic(marked ? MarkedText.of(item) : null);
+                setNodeOrientation(Controls.orientation(item, locale));
                 Controls.applyScriptFont(this, empty ? null : item);
                 Controls.showTooltip(this, empty || item == null || blank ? null :
                         CodePoints.hasSpecialCharacters(item) ? item + "\n" + CodePoints.describe(item) : item);
@@ -257,14 +255,19 @@ final class LocaleTable {
         }
     }
 
-    private void showCode(final TablePosition<?, ?> position) {
+    /// Returns the Java code of a cell, or `null` if there is none, also if the locale does not
+    /// support the call; the cell shows the error then.
+    private String code(final TablePosition<?, ?> position) {
         final var row = selectedRow(position);
-        if (row == null) {
-            this.codeSink.accept(null);
-            return;
+        final var locale = row == null ? null : localeOf(position);
+        if (locale == null) {
+            return null;
         }
-        final var locale = localeOf(position);
-        this.codeSink.accept(locale == null ? null : row.code().apply(locale));
+        try {
+            return row.code().apply(locale);
+        } catch (RuntimeException _) {
+            return null;
+        }
     }
 
     /// Returns the locale of the column of a cell; for the label column the first locale.
@@ -287,16 +290,7 @@ final class LocaleTable {
         final var copyValue = new MenuItem(this.resources.getString("context.copyValue"));
         copyValue.setOnAction(_ -> Controls.copyToClipboard(selectedText()));
         final var copyCode = new MenuItem(this.resources.getString("context.copyCode"));
-        copyCode.setOnAction(_ -> {
-            final var position = this.table.getFocusModel().getFocusedCell();
-            final var row = selectedRow(position);
-            if (row != null) {
-                final var locale = localeOf(position);
-                if (locale != null) {
-                    Controls.copyToClipboard(row.code().apply(locale));
-                }
-            }
-        });
+        copyCode.setOnAction(_ -> Controls.copyToClipboard(code(this.table.getFocusModel().getFocusedCell())));
         final var copyCodePoints = new MenuItem(this.resources.getString("context.copyCodePoints"));
         copyCodePoints.setOnAction(_ -> Controls.copyToClipboard(CodePoints.describeWithNames(selectedText())));
         return new ContextMenu(copyValue, copyCode, copyCodePoints);

@@ -1,7 +1,11 @@
 package name.ulbricht.locale.explorer.model;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -28,6 +32,9 @@ public final class AppState {
     public static final int MIN_FONT_SIZE = 10;
     /// Largest selectable font size in pixels.
     public static final int MAX_FONT_SIZE = 24;
+    /// Largest supported year, also before the common era. Beyond about 292 million years, the
+    /// instant does not fit into a `java.util.Date`.
+    public static final int MAX_YEAR = 100_000_000;
 
     private final ObjectProperty<UiLanguage> uiLanguage = new SimpleObjectProperty<>(this, "uiLanguage");
     private final ObjectProperty<Theme> theme = new SimpleObjectProperty<>(this, "theme");
@@ -37,7 +44,9 @@ public final class AppState {
     private final ObjectProperty<ZoneId> zone = new SimpleObjectProperty<>(this, "zone");
     private final ObjectProperty<LocalDateTime> dateTime = new SimpleObjectProperty<>(this, "dateTime");
     private final BooleanProperty live = new SimpleBooleanProperty(this, "live");
-    private final ObjectProperty<Category> category = new SimpleObjectProperty<>(this, "category");
+    private Category category;
+    /// The offset of a date-time set with [#setNow]; `null` for one chosen by the user.
+    private ZoneOffset offset;
 
     /// Creates the state with the given initial values.
     ///
@@ -50,7 +59,7 @@ public final class AppState {
         this.compareLocales.setAll(settings.compareLocales());
         this.zone.set(settings.zone());
         this.dateTime.set(settings.dateTime());
-        this.category.set(settings.category());
+        this.category = settings.category();
     }
 
     /// Captures the current values.
@@ -72,9 +81,12 @@ public final class AppState {
 
     /// Resolves the local date-time in the selected zone.
     ///
+    /// If it occurs twice, the current time keeps its own offset; a date-time chosen by the user
+    /// gets the earlier offset.
+    ///
     /// @return the resolution, including gap and overlap information
     public LocalTimeResolution resolution() {
-        return LocalTimeResolution.of(getDateTime(), getZone());
+        return LocalTimeResolution.of(getDateTime(), getZone(), this.offset);
     }
 
     /// Returns the property holding the language of the user interface.
@@ -151,8 +163,20 @@ public final class AppState {
         this.mainLocale.set(value);
     }
 
+    /// Returns the further locales to compare the main locale with.
+    ///
+    /// @return the modifiable, observable list
     public ObservableList<Locale> getCompareLocales() {
         return this.compareLocales;
+    }
+
+    /// Adds a locale to compare the main locale with, unless it is already shown.
+    ///
+    /// @param locale the locale
+    public void addCompareLocale(final Locale locale) {
+        if (!locale.equals(getMainLocale()) && !this.compareLocales.contains(locale)) {
+            this.compareLocales.add(locale);
+        }
     }
 
     /// Returns the property holding the selected time zone.
@@ -184,11 +208,31 @@ public final class AppState {
         return this.dateTime.get();
     }
 
+    /// Returns whether a date can be used as sample date.
+    ///
+    /// @param date the date
+    /// @return whether all formats support its year
+    public static boolean isSupported(final LocalDate date) {
+        return Math.abs(date.getYear()) <= MAX_YEAR;
+    }
+
     /// Sets the sample local date-time.
     ///
     /// @param value the new value
     public void setDateTime(final LocalDateTime value) {
-        this.dateTime.set(value);
+        if (!value.equals(getDateTime())) {
+            this.offset = null;
+            this.dateTime.set(value);
+        }
+    }
+
+    /// Sets the sample date-time to the current time in the selected zone, in whole seconds.
+    ///
+    /// @param now the current time
+    public void setNow(final Instant now) {
+        final var zoned = now.atZone(getZone()).truncatedTo(ChronoUnit.SECONDS);
+        this.offset = zoned.getOffset();
+        this.dateTime.set(zoned.toLocalDateTime());
     }
 
     /// Returns the property holding whether the sample date-time keeps following the clock.
@@ -209,21 +253,17 @@ public final class AppState {
         this.live.set(value);
     }
 
-    /// Returns the property holding the selected category.
+    /// Returns the selected category.
     ///
-    /// @return the property
-    public ObjectProperty<Category> categoryProperty() {
-        return this.category;
-    }
-
+    /// @return the category
     public Category getCategory() {
-        return this.category.get();
+        return this.category;
     }
 
     /// Sets the selected category.
     ///
     /// @param value the new value
     public void setCategory(final Category value) {
-        this.category.set(value);
+        this.category = value;
     }
 }

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
-import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
@@ -36,12 +36,11 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 import javafx.util.Subscription;
 import javafx.util.converter.LocalDateStringConverter;
 
@@ -68,6 +67,8 @@ public final class MainController {
     private final PreferencesStore store;
     private final List<Subscription> subscriptions = new ArrayList<>();
     private CategoryController categoryController;
+    private CodePanel codePanel;
+    private StatusMessage status;
     private boolean updating;
     /// The time text last written into the time field by the program.
     private String shownTime = "";
@@ -76,6 +77,8 @@ public final class MainController {
     private ResourceBundle resources;
     @FXML
     private MenuButton settingsButton;
+    @FXML
+    private GridPane settingsPanel;
     @FXML
     private ComboBox<UiLanguage> languageBox;
     @FXML
@@ -133,6 +136,8 @@ public final class MainController {
 
     @FXML
     private void initialize() {
+        this.codePanel = new CodePanel(this.codeArea, this.resources.getString("code.none"));
+        this.status = new StatusMessage(this.statusMessage);
         initSettings();
         initLocales();
         initZone();
@@ -149,6 +154,7 @@ public final class MainController {
         this.zoneBox.setAccessibleText(this.resources.getString("toolbar.zone"));
         this.datePicker.setAccessibleText(this.resources.getString("toolbar.instant"));
         this.timeField.setAccessibleText(this.resources.getString("toolbar.instant"));
+        Controls.nameInputs(this.settingsPanel);
     }
 
     private void initSettings() {
@@ -207,17 +213,14 @@ public final class MainController {
             if (locale == null) {
                 return;
             }
-            final var compare = this.state.getCompareLocales();
-            if (!compare.contains(locale) && !locale.equals(this.state.getMainLocale())) {
-                compare.add(locale);
-            }
+            this.state.addCompareLocale(locale);
             Platform.runLater(() -> this.addCompareBox.getSelectionModel().clearSelection());
         });
 
         this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateCompareChips));
         // Code shown for a column refers to its locale; after a locale change it may be gone.
-        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> showCode(null)));
-        this.subscriptions.add(this.state.getCompareLocales().subscribe(() -> showCode(null)));
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> this.codePanel.clear()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this.codePanel::clear));
         updateCompareChips();
     }
 
@@ -263,8 +266,14 @@ public final class MainController {
         Controls.applyScriptFont(this.datePicker, DateTimeFormatter.ofPattern("LLLL ccc")
                 .withLocale(Locale.getDefault(Locale.Category.FORMAT))
                 .format(LocalDate.now()));
-        this.datePicker.valueProperty().subscribe(date -> {
-            if (!this.updating && date != null) {
+        this.datePicker.valueProperty().subscribe((_, date) -> {
+            if (this.updating) {
+                return;
+            }
+            if (date == null || !AppState.isSupported(date)) {
+                // show the date still in use again, like for a text that is not a date
+                showDateTime(this.state.getDateTime());
+            } else {
                 this.state.setDateTime(this.state.getDateTime().with(date));
             }
         });
@@ -278,9 +287,8 @@ public final class MainController {
                 return;
             }
             if (this.timeField.getText().equals(this.shownTime)) {
-                // back to the shown time: nothing to take over, but no error either
-                this.timeField.pseudoClassStateChanged(ERROR, false);
-                this.timeField.setTooltip(null);
+                // nothing to take over, but in live mode the time may have moved on
+                showDateTime(this.state.getDateTime());
             } else {
                 commitTime();
             }
@@ -331,7 +339,7 @@ public final class MainController {
 
     @FXML
     private void onNow() {
-        this.state.setDateTime(LocalDateTime.now(this.state.getZone()).truncatedTo(ChronoUnit.SECONDS));
+        this.state.setNow(Instant.now());
     }
 
     private void updateResolutionHint() {
@@ -340,7 +348,8 @@ public final class MainController {
             case NORMAL -> "";
             case GAP -> Messages.format(this.resources, "hint.gap",
                     resolution.resolved().toLocalTime().format(TIME_FORMAT) + " (" + resolution.offset().getId() + ")");
-            case OVERLAP -> Messages.format(this.resources, "hint.overlap", resolution.offset().getId());
+            case OVERLAP -> Messages.format(this.resources,
+                    resolution.isLaterOffset() ? "hint.overlap.later" : "hint.overlap", resolution.offset().getId());
         };
         this.resolutionHint.setText(text);
         this.resolutionHint.setVisible(!text.isEmpty());
@@ -368,23 +377,13 @@ public final class MainController {
 
     private void showCategory(final Category category) {
         disposeCategory();
-        showCode(null);
-        final var context = new CategoryContext(this.state, this.store, this.resources, this::showCode);
+        this.codePanel.clear();
+        final var context = new CategoryContext(this.state, this.store, this.resources, this.codePanel);
         final var view = CategoryViews.load(category, context);
-        if (view.isPresent()) {
-            this.categoryController = view.get().controller();
-            this.categoryHost.getChildren().setAll(view.get().node());
-            if (view.get().node().lookup(".category-tabs") instanceof TabPane tabs) {
-                tabs.getSelectionModel().selectedItemProperty().subscribe((_, _) -> showCode(null));
-            }
-        } else {
-            final var title = new Label(this.resources.getString(category.messageKey()));
-            title.getStyleClass().add("category-title");
-            final var text = new Label(this.resources.getString("category.placeholder"));
-            text.setWrapText(true);
-            final var placeholder = new VBox(title, text);
-            placeholder.getStyleClass().add("category-placeholder");
-            this.categoryHost.getChildren().setAll(placeholder);
+        this.categoryController = view.controller();
+        this.categoryHost.getChildren().setAll(view.node());
+        if (view.node().lookup(".category-tabs") instanceof TabPane tabs) {
+            tabs.getSelectionModel().selectedItemProperty().subscribe((_, _) -> this.codePanel.clear());
         }
     }
 
@@ -393,17 +392,6 @@ public final class MainController {
             this.categoryController.dispose();
             this.categoryController = null;
         }
-    }
-
-    private void showCode(final String code) {
-        // Java code is always left to right; the hint follows the UI language.
-        final var text = code == null ? this.resources.getString("code.none") : code;
-        if (text.equals(this.codeArea.getText())) {
-            // keep the scroll position when the same code is sent again, as in live mode
-            return;
-        }
-        this.codeArea.setNodeOrientation(code == null ? NodeOrientation.INHERIT : NodeOrientation.LEFT_TO_RIGHT);
-        this.codeArea.setText(text);
     }
 
     private void initStatusBar() {
@@ -446,7 +434,7 @@ public final class MainController {
     private void onCopyMarkdown() {
         exportTables().ifPresent(export -> {
             Controls.copyToClipboard(TableExport.markdown(export.title(), export.tables()));
-            showStatus(this.resources.getString("export.copied"));
+            this.status.show(this.resources.getString("export.copied"));
         });
     }
 
@@ -459,7 +447,7 @@ public final class MainController {
     @FXML
     private void onSaveCsv() {
         exportTables().ifPresent(export -> save(export, "csv", "export.filter.csv",
-                TableExport.BYTE_ORDER_MARK + TableExport.csv(export.tables())));
+                TableExport.csvFile(export.tables())));
     }
 
     private record Export(String title, String fileName, List<TableExport.Table> tables) {
@@ -469,7 +457,7 @@ public final class MainController {
         final var view = this.categoryHost.getChildren().isEmpty() ? null : this.categoryHost.getChildren().getFirst();
         final var result = view == null ? java.util.Optional.<VisibleTables.Result>empty() : VisibleTables.read(view);
         if (result.isEmpty()) {
-            showStatus(this.resources.getString("export.noTable"));
+            this.status.show(this.resources.getString("export.noTable"));
             return java.util.Optional.empty();
         }
         final var category = this.resources.getString(this.state.getCategory().messageKey());
@@ -491,27 +479,15 @@ public final class MainController {
         }
         try {
             Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-            showStatus(Messages.format(this.resources, "export.saved", file.getName()));
+            this.status.show(Messages.format(this.resources, "export.saved", file.getName()));
         } catch (final IOException e) {
-            showDialog(new Alert(Alert.AlertType.ERROR, Messages.format(this.resources, "export.failed",
+            showDialog(Controls.errorAlert(this.resources, Messages.format(this.resources, "export.failed",
                     e.getMessage())));
         }
-    }
-
-    private void showStatus(final String message) {
-        this.statusMessage.setText(message);
-        final var clear = new PauseTransition(Duration.seconds(6));
-        clear.setOnFinished(_ -> {
-            if (message.equals(this.statusMessage.getText())) {
-                this.statusMessage.setText("");
-            }
-        });
-        clear.play();
     }
 
     @FXML
     private void onExit() {
         Platform.exit();
     }
-
 }

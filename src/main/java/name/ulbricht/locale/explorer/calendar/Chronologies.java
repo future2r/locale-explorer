@@ -43,11 +43,10 @@ public final class Chronologies {
     /// @return the rows
     public static List<LocaleProperty> rows(final LocalDate date) {
         final var rows = new ArrayList<LocaleProperty>();
-        final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+        final var dateCode = JavaCode.localDate(date);
         for (final var entry : ENTRIES) {
             final var chronology = entry.chronology();
-            final var label = chronology.getId()
-                    + (chronology.getCalendarType() == null ? "" : "  (" + chronology.getCalendarType() + ")");
+            final var label = chronology.getId() + "  (" + chronology.getCalendarType() + ")";
             rows.add(LocaleProperty.literal(label,
                     locale -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
                             .localizedBy(locale).withChronology(chronology).format(date),

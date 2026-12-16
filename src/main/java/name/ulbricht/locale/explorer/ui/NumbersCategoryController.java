@@ -291,6 +291,4 @@ public final class NumbersCategoryController implements CategoryController {
         this.parsing.setRows(NumberFormats.parseRows(text, this.parseKindBox.getValue(), this.strictCheck.isSelected(),
                 this.integerOnlyCheck.isSelected()));
     }
-
-    // --- Helpers -----------------------------------------------------------------------------
 }

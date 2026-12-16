@@ -13,6 +13,12 @@ class TableExportTest {
             List.of(List.of("Zahl", "1.234,5"), List.of("Muster", "#,##0.00;(a|b)"), List.of("Code", "a\nb \"c\"")));
 
     @Test
+    void csvFilesStartWithAByteOrderMark() {
+        final var tables = List.of(new TableExport.Table(List.of("a"), List.of(List.of("ä"))));
+        assertEquals("\uFEFF" + TableExport.csv(tables), TableExport.csvFile(tables));
+    }
+
+    @Test
     void markdownEscapesPipesAndLineBreaks() {
         assertEquals("""
                 # Zahlen · Formate
@@ -50,7 +56,14 @@ class TableExportTest {
         assertEquals("-1.235E6", TableExport.neutralizeFormula("-1.235E6"));
         assertEquals("-1,23457E-6", TableExport.neutralizeFormula("-1,23457E-6"));
         assertEquals("'\t=1+1", TableExport.neutralizeFormula("\t=1+1"));
-        assertEquals("'-1 Mio.", TableExport.neutralizeFormula("-1 Mio."));
+        for (final var amount : List.of("-5 EUR", "-1.234,50 EUR", "-1 Mio.", "-1,5 Mio. €", "-5 US$", "-1K",
+                "+5 EUR")) {
+            assertEquals(amount, TableExport.neutralizeFormula(amount));
+        }
+        for (final var formula : List.of("-5+SUM(A1)", "-5 A1", "-5*B", "-SUM(A1)", "-cmd|' /C calc'!A0", "-EUR 5",
+                "-5 EUR;A1", "-5!A")) {
+            assertEquals("'" + formula, TableExport.neutralizeFormula(formula));
+        }
         assertEquals("-१.२E-६", TableExport.neutralizeFormula("-१.२E-६"));
         assertEquals("-1,235Е-6", TableExport.neutralizeFormula("-1,235Е-6"));
     }

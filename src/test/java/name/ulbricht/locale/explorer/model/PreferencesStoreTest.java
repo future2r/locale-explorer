@@ -4,14 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import name.ulbricht.locale.explorer.i18n.UiLanguage;
 
 class PreferencesStoreTest {
 
@@ -33,6 +37,37 @@ class PreferencesStoreTest {
     @Test
     void testsUseInMemoryPreferences() {
         assertInstanceOf(InMemoryPreferences.class, Preferences.userRoot());
+    }
+
+    @Test
+    void settingsRoundTrip() {
+        final var settings = new Settings(UiLanguage.FRENCH, Theme.DARK, 17, Locale.forLanguageTag("ar-EG-u-nu-latn"),
+                List.of(Locale.JAPAN, Locale.US), ZoneId.of("Asia/Kathmandu"),
+                LocalDateTime.of(2026, 11, 24, 14, 35), Category.SORTING);
+        this.store.save(settings);
+
+        final var loaded = this.store.load();
+        // the date-time is not stored
+        assertEquals(settings, new Settings(loaded.uiLanguage(), loaded.theme(), loaded.fontSize(),
+                loaded.mainLocale(), loaded.compareLocales(), loaded.zone(), settings.dateTime(), loaded.category()));
+    }
+
+    @Test
+    void invalidSettingsFallBackToDefaults() {
+        this.node.put("uiLanguage", "xx");
+        this.node.put("theme", "PINK");
+        this.node.put("fontSize", "large");
+        this.node.put("mainLocale", "!");
+        this.node.put("zone", "Mars/Olympus");
+        this.node.put("category", "nothing");
+
+        final var settings = this.store.load();
+        assertEquals(Theme.SYSTEM, settings.theme());
+        assertEquals(13, settings.fontSize());
+        assertEquals(Locale.getDefault(Locale.Category.FORMAT), settings.mainLocale());
+        assertEquals(List.of(Locale.US), settings.compareLocales());
+        assertEquals(ZoneId.systemDefault(), settings.zone());
+        assertEquals(Category.LOCALE, settings.category());
     }
 
     @Test

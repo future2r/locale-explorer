@@ -1,7 +1,6 @@
 package name.ulbricht.locale.explorer.ui;
 
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
+import java.time.Instant;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -39,6 +38,6 @@ public final class LiveClock {
     }
 
     private void tick() {
-        this.state.setDateTime(LocalDateTime.now(this.state.getZone()).truncatedTo(ChronoUnit.SECONDS));
+        this.state.setNow(Instant.now());
     }
 }

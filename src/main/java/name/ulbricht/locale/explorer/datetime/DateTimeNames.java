@@ -26,10 +26,15 @@ public final class DateTimeNames {
 
     /// The kinds of names.
     public enum Kind {
+        /// The twelve months.
         MONTHS(ChronoField.MONTH_OF_YEAR, "ChronoField.MONTH_OF_YEAR"),
+        /// The days of the week, Monday first.
         DAYS_OF_WEEK(ChronoField.DAY_OF_WEEK, "ChronoField.DAY_OF_WEEK"),
+        /// The two eras of the ISO calendar.
         ERAS(ChronoField.ERA, "ChronoField.ERA"),
+        /// The halves of the day.
         AM_PM(ChronoField.AMPM_OF_DAY, "ChronoField.AMPM_OF_DAY"),
+        /// The quarters of the year.
         QUARTERS(IsoFields.QUARTER_OF_YEAR, "IsoFields.QUARTER_OF_YEAR");
 
         private final TemporalField field;

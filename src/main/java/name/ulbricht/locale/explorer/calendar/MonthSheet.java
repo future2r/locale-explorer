@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import name.ulbricht.locale.explorer.text.JavaCode;
+
 /// A month laid out as weeks, following the week rules of a locale.
 ///
 /// @param title    the localized month and year, for example `November 2026`
@@ -43,7 +45,6 @@ public record MonthSheet(String title, List<String> weekdays, List<Week> weeks) 
         final var fields = WeekFields.of(locale);
         final var dayFormat = isoFormatter("d", locale);
         final var weekFormat = isoFormatter("w", locale);
-        final var title = isoFormatter("LLLL y", locale).format(month.atDay(1));
 
         final var first = month.atDay(1).with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));
         final var weekdays = new ArrayList<String>();
@@ -63,7 +64,32 @@ public record MonthSheet(String title, List<String> weekdays, List<Week> weeks) 
             weeks.add(new Week(weekFormat.format(start), days));
             start = start.plusWeeks(1);
         }
-        return new MonthSheet(title, weekdays, weeks);
+        return new MonthSheet(title(month, locale), weekdays, weeks);
+    }
+
+    /// Returns the localized month and year, for example `November 2026` or `2026年11月`.
+    ///
+    /// @param month  the month
+    /// @param locale the locale
+    /// @return the title
+    public static String title(final YearMonth month, final Locale locale) {
+        return DateTimeFormatter.ofLocalizedPattern("yMMMM").localizedBy(locale)
+                .withChronology(IsoChronology.INSTANCE).format(month.atDay(1));
+    }
+
+    /// Returns the Java code that computes the first day of a sheet and its week number.
+    ///
+    /// @param month  the month
+    /// @param locale the locale
+    /// @return the code
+    public static String code(final YearMonth month, final Locale locale) {
+        return JavaCode.withLocale(locale,
+                "var fields = WeekFields.of(locale);",
+                "var first = YearMonth.parse(" + JavaCode.string(month.toString()) + ").atDay(1)",
+                "        .with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));",
+                "DateTimeFormatter.ofPattern(\"d\").localizedBy(locale)",
+                "        .withChronology(IsoChronology.INSTANCE).format(first);",
+                "first.get(fields.weekOfWeekBasedYear());");
     }
 
     private static DateTimeFormatter isoFormatter(final String pattern, final Locale locale) {

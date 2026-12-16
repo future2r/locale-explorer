@@ -5,11 +5,11 @@ import java.time.format.TextStyle;
 import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
+import name.ulbricht.locale.explorer.text.Locales;
 
 /// The week rules of a locale and the week numbers they produce.
 public final class WeekRules {
@@ -22,7 +22,7 @@ public final class WeekRules {
     /// @param date the date for which week numbers are computed
     /// @return the rows
     public static List<LocaleProperty> rows(final LocalDate date) {
-        final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+        final var dateCode = JavaCode.localDate(date);
         return List.of(
                 LocaleProperty.of("calendar.rule.firstDay",
                         locale -> WeekFields.of(locale).getFirstDayOfWeek().getDisplayName(TextStyle.FULL, locale),
@@ -52,7 +52,7 @@ public final class WeekRules {
                 LocaleProperty.of("calendar.rule.localDayOfWeek",
                         locale -> String.valueOf(date.get(WeekFields.of(locale).dayOfWeek())),
                         locale -> week(locale, dateCode, "dayOfWeek()")),
-                LocaleProperty.of("calendar.rule.extensions", WeekRules::extensions,
+                LocaleProperty.of("calendar.rule.extensions", locale -> Locales.unicodeKeywords(locale, "fw", "rg"),
                         locale -> JavaCode.withLocale(locale,
                                 "locale.getUnicodeLocaleType(\"fw\");",
                                 "locale.getUnicodeLocaleType(\"rg\");")));
@@ -67,7 +67,7 @@ public final class WeekRules {
         final var first = LocalDate.of(year, 12, 26);
         return Stream.iterate(first, date -> date.plusDays(1)).limit(10)
                 .map(date -> {
-                    final var dateCode = "var date = LocalDate.parse(" + JavaCode.string(date.toString()) + ");";
+                    final var dateCode = JavaCode.localDate(date);
                     return LocaleProperty.literal(
                                     date + "  " + date.getDayOfWeek().getDisplayName(TextStyle.SHORT, uiLocale),
                                     locale -> {
@@ -93,13 +93,6 @@ public final class WeekRules {
             return "SUNDAY_START";
         }
         return "";
-    }
-
-    private static String extensions(final Locale locale) {
-        return Stream.of("fw", "rg")
-                .filter(key -> locale.getUnicodeLocaleType(key) != null)
-                .map(key -> key + "-" + locale.getUnicodeLocaleType(key))
-                .collect(Collectors.joining(" · "));
     }
 
     private static String week(final Locale locale, final String dateCode, final String field) {

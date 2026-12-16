@@ -28,6 +28,7 @@ public record LocaleProperty(String labelKey, boolean literal, List<String> labe
                 this.code, predicate);
     }
 
+    /// Copies the label arguments, so that the record is immutable.
     public LocaleProperty {
         labelArgs = List.copyOf(labelArgs);
     }

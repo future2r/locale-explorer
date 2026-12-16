@@ -2,7 +2,6 @@ package name.ulbricht.locale.explorer.ui;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,9 +27,7 @@ import name.ulbricht.locale.explorer.calendar.Chronologies;
 import name.ulbricht.locale.explorer.calendar.MonthSheet;
 import name.ulbricht.locale.explorer.calendar.WeekRules;
 import name.ulbricht.locale.explorer.model.AppState;
-import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
-import name.ulbricht.locale.explorer.text.TextDirection;
 
 /// Controller of the "Calendar, week" category.
 public final class CalendarCategoryController implements CategoryController {
@@ -44,6 +41,8 @@ public final class CalendarCategoryController implements CategoryController {
     private LocaleTable chronologies;
     private LocaleTable turnOfYear;
     private YearMonth month;
+    /// The locale of the month sheet focused last, whose code may be shown; `null` before.
+    private Locale codeLocale;
 
     @FXML
     private TableView<LocaleProperty> rulesTable;
@@ -132,8 +131,8 @@ public final class CalendarCategoryController implements CategoryController {
     }
 
     private void updateTurnOfYear() {
-        final var year = this.yearSpinner.getValue() == null ? date().getYear() : this.yearSpinner.getValue();
-        this.turnOfYear.setRows(WeekRules.turnOfYearRows(year, this.state.getUiLanguage().locale()));
+        this.turnOfYear.setRows(WeekRules.turnOfYearRows(this.yearSpinner.getValue(),
+                this.state.getUiLanguage().locale()));
     }
 
     // --- Month sheets ------------------------------------------------------------------------
@@ -164,12 +163,11 @@ public final class CalendarCategoryController implements CategoryController {
     }
 
     private void updateSheets() {
-        if (this.month == null) {
-            return;
-        }
-        this.monthLabel.setText(DateTimeFormatter.ofPattern("LLLL y").localizedBy(this.state.getUiLanguage().locale())
-                .format(this.month.atDay(1)));
+        this.monthLabel.setText(MonthSheet.title(this.month, this.state.getUiLanguage().locale()));
         this.sheets.getChildren().setAll(this.state.columnLocales().stream().map(this::sheet).toList());
+        if (this.codeLocale != null) {
+            this.context.codePanel().update(this, MonthSheet.code(this.month, this.codeLocale));
+        }
     }
 
     private Node sheet(final Locale locale) {
@@ -212,15 +210,26 @@ public final class CalendarCategoryController implements CategoryController {
 
         final var box = new VBox(header, grid);
         box.getStyleClass().add("month-sheet");
-        box.setNodeOrientation(TextDirection.isRightToLeft(locale)
-                ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
-        box.setOnMouseClicked(_ -> this.context.codeSink().accept(JavaCode.withLocale(locale,
-                "var fields = WeekFields.of(locale);",
-                "var first = YearMonth.parse(" + JavaCode.string(this.month.toString()) + ").atDay(1)",
-                "        .with(TemporalAdjusters.previousOrSame(fields.getFirstDayOfWeek()));",
-                "DateTimeFormatter.ofPattern(\"d\").localizedBy(locale).format(first);",
-                "first.get(fields.weekOfWeekBasedYear());")));
+        box.setNodeOrientation(Controls.orientation(sheet.title(), locale));
+        // reachable with the keyboard, like the cells of a table
+        box.setFocusTraversable(true);
+        box.setAccessibleText(sheet.title() + ", " + locale.toLanguageTag());
+        box.focusedProperty().subscribe(focused -> {
+            if (focused) {
+                showSheetCode(locale);
+            }
+        });
+        box.setOnMouseClicked(_ -> {
+            box.requestFocus();
+            // the focus does not change if the sheet already has it
+            showSheetCode(locale);
+        });
         return box;
+    }
+
+    private void showSheetCode(final Locale locale) {
+        this.codeLocale = locale;
+        this.context.codePanel().show(this, MonthSheet.code(this.month, locale));
     }
 
     private static Label cell(final String text, final String styleClass) {

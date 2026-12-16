@@ -3,10 +3,10 @@ package name.ulbricht.locale.explorer.ui;
 import static name.ulbricht.locale.explorer.ui.Controls.readOnly;
 import static name.ulbricht.locale.explorer.ui.Controls.showError;
 
+import java.text.Collator;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.IllformedLocaleException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -310,7 +310,7 @@ public final class LocaleCategoryController implements CategoryController {
         }
     }
 
-    private Collection<Locale> candidates() {
+    private List<Locale> candidates() {
         return switch (this.candidatesBox.getValue()) {
             case ALL -> Locales.available();
             case UI_LANGUAGES -> Arrays.stream(UiLanguage.values()).map(UiLanguage::locale).toList();
@@ -352,25 +352,16 @@ public final class LocaleCategoryController implements CategoryController {
             showError(this.matchErrorLabel, Messages.format(this.resources, "locale.match.invalid", e.getMessage()));
         }
         if (showCode) {
-            this.context.codeSink().accept(matchingCode(text, mode));
+            this.context.codePanel().show(this, matchingCode(text, mode));
         }
     }
 
     private String matchingCode(final String priorityList, final FilteringMode mode) {
         final var candidates = switch (this.candidatesBox.getValue()) {
-            case ALL -> "Arrays.asList(Locale.getAvailableLocales())";
-            case UI_LANGUAGES -> Arrays.stream(UiLanguage.values())
-                    .map(language -> JavaCode.locale(language.locale()))
-                    .collect(Collectors.joining(", ", "List.of(", ")"));
-            case CUSTOM -> Locales.parseTags(this.customCandidatesField.getText()).stream()
-                    .map(JavaCode::locale)
-                    .collect(Collectors.joining(", ", "List.of(", ")"));
+            case ALL -> Locales.AVAILABLE_CODE;
+            case UI_LANGUAGES, CUSTOM -> Locales.listCode(candidates());
         };
-        return String.join("\n",
-                "var ranges = Locale.LanguageRange.parse(" + JavaCode.string(priorityList) + ");",
-                "var candidates = " + candidates + ";",
-                "Locale.lookup(ranges, candidates);",
-                "Locale.filter(ranges, candidates, Locale.FilteringMode." + mode.name() + ");");
+        return LocaleMatching.code(priorityList, candidates, mode);
     }
 
     // --- All locales -------------------------------------------------------------------------
@@ -393,26 +384,24 @@ public final class LocaleCategoryController implements CategoryController {
                     Controls.applyScriptFont(this, null);
                     return;
                 }
-                setNodeOrientation(TextDirection.isRightToLeft(locale)
-                        ? NodeOrientation.RIGHT_TO_LEFT
-                        : NodeOrientation.LEFT_TO_RIGHT);
                 setText(locale.getDisplayName(locale));
+                setNodeOrientation(Controls.orientation(getText(), locale));
                 Controls.applyScriptFont(this, getText());
             }
         });
-        this.allNameOwnColumn.setComparator((a, b) -> a.getDisplayName(a).compareTo(b.getDisplayName(b)));
+        final var collator = Collator.getInstance(this.uiLocale);
+        this.allNameUiColumn.setComparator(collator::compare);
+        this.allNameOwnColumn.setComparator((a, b) -> collator.compare(a.getDisplayName(a), b.getDisplayName(b)));
         this.allDirectionColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 TextDirection.isRightToLeft(features.getValue()) ? "RTL" : "LTR"));
         this.allTagColumn.setStyle("-fx-alignment: center-left;");
 
         this.all.onDoubleClick(this.state::setMainLocale);
-        this.allTable.getSelectionModel().selectedItemProperty().subscribe(locale -> {
-            if (locale != null) {
-                this.context.codeSink().accept(JavaCode.withLocale(locale,
+        final var selected = this.allTable.getSelectionModel().selectedItemProperty();
+        this.context.codePanel().follow(this.allTable, selected, () -> selected.get() == null ? null
+                : JavaCode.withLocale(selected.get(),
                         "locale.getDisplayName(" + JavaCode.locale(this.uiLocale) + ");",
                         "locale.getDisplayName(locale);"));
-            }
-        });
 
         this.filterField.textProperty().subscribe((_, _) -> updateFilter());
         this.withRegionCheck.selectedProperty().subscribe((_, _) -> updateFilter());
@@ -448,12 +437,9 @@ public final class LocaleCategoryController implements CategoryController {
         addCompare(this.allTable.getSelectionModel().getSelectedItem());
     }
 
-    // --- Helpers -----------------------------------------------------------------------------
-
     private void addCompare(final Locale locale) {
-        if (locale != null && !locale.equals(this.state.getMainLocale())
-                && !this.state.getCompareLocales().contains(locale)) {
-            this.state.getCompareLocales().add(locale);
+        if (locale != null) {
+            this.state.addCompareLocale(locale);
         }
     }
 }
