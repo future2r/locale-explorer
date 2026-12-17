@@ -6,7 +6,7 @@
 
     <groupId>name.ulbricht</groupId>
     <artifactId>locale-explorer</artifactId>
-    <version>1.0.1-SNAPSHOT</version>
+    <version>1.0.1</version>
 
     <name>Locale Explorer</name>
     <description>Explores how Java localizes dates, times, numbers, currencies, lists and text.</description>
@@ -30,7 +30,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <project.build.outputTimestamp>2026-12-15T11:55:47Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-17T12:56:48Z</project.build.outputTimestamp>
 
         <!-- Java -->
         <maven.compiler.release>27</maven.compiler.release>
