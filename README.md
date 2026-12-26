@@ -1,8 +1,7 @@
 # Locale Explorer
 
 A desktop application for exploring how Java localizes dates, times, numbers, currencies,
-lists and other text. Pick a locale (and optionally a few more to compare against), a time
-zone and some sample values, and see how the JDK formats them, side by side.
+lists and other text, with several locales side by side.
 
 ![Locale Explorer: the date and time format styles of de-DE, en-US, ja-JP and ar-EG side by side](docs/screenshot.png)
 
@@ -18,13 +17,6 @@ packaging use it).
 | `./mvnw verify` | Compiles (warnings are errors), checks the code style with Checkstyle, runs the tests, checks the Javadoc for completeness |
 | `./mvnw compile exec:exec` | Starts the application |
 | `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Locale Explorer`) and its ZIP |
-
-## Packaging
-
-- The runtime image explicitly includes `jdk.localedata`: without it, the JDK knows just a handful of English locales.
-  `jdk.charsets` adds the less common charsets, so that the application also runs on systems with such a native encoding.
-- OS profiles choose the JavaFX platform jars and the icon: Windows x64, Linux x64 and ARM64, macOS x64 and ARM64.
-  Packaging on Linux ARM64 and macOS is untested, and so is starting the Linux application.
 
 ## Releases
 
