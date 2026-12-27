@@ -7,7 +7,6 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
@@ -44,38 +43,28 @@ final class FactTable {
         valueColumn.setSortable(false);
         valueColumn.setPrefWidth(420);
         valueColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(value(features.getValue())));
-        // Values are mostly code, IDs and numbers: always left to right. Labels follow the UI.
-        valueColumn.setCellFactory(_ -> new TableCell<>() {
-            {
-                setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-            }
+        valueColumn.setCellFactory(_ -> valueCell());
 
-            @Override
-            protected void updateItem(final String item, final boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty ? null : item);
-                Controls.applyScriptFont(this, empty ? null : item);
-                Controls.showTooltip(this, empty || item == null ? null : item);
-            }
-        });
         table.getColumns().setAll(List.of(labelColumn, valueColumn));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.getSelectionModel().selectedItemProperty().subscribe(fact -> {
-            if (fact != null && table.isFocused() && !this.restoring) {
-                this.codePanel.show(this, fact.code());
-            }
-        });
-        table.focusedProperty().subscribe(focused -> {
-            if (focused && selected() != null) {
-                this.codePanel.show(this, selected().code());
-            }
-        });
+        table.setContextMenu(contextMenu());
+        this.codePanel.follow(table, table.getSelectionModel().selectedItemProperty(),
+                () -> this.restoring ? null : selectedCode());
+    }
 
+    private static TextCell<Fact> valueCell() {
+        final var cell = new TextCell<Fact>();
+        // Values are mostly code, IDs and numbers: always left to right. Labels follow the UI.
+        cell.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        return cell;
+    }
+
+    private ContextMenu contextMenu() {
         final var copyValue = new MenuItem(this.resources.getString("context.copyValue"));
         copyValue.setOnAction(_ -> Controls.copyToClipboard(selected() == null ? null : value(selected())));
         final var copyCode = new MenuItem(this.resources.getString("context.copyCode"));
-        copyCode.setOnAction(_ -> Controls.copyToClipboard(selected() == null ? null : selected().code()));
-        table.setContextMenu(new ContextMenu(copyValue, copyCode));
+        copyCode.setOnAction(_ -> Controls.copyToClipboard(selectedCode()));
+        return new ContextMenu(copyValue, copyCode);
     }
 
     /// Sets the rows.
@@ -96,12 +85,7 @@ final class FactTable {
         } finally {
             this.restoring = false;
         }
-        final var code = selected() == null ? null : selected().code();
-        if (this.table.isFocused()) {
-            this.codePanel.show(this, code);
-        } else {
-            this.codePanel.update(this, code);
-        }
+        this.codePanel.refresh(this.table, selectedCode());
     }
 
     private static List<List<Object>> rowKeys(final List<Fact> facts) {
@@ -110,6 +94,10 @@ final class FactTable {
 
     private Fact selected() {
         return this.table.getSelectionModel().getSelectedItem();
+    }
+
+    private String selectedCode() {
+        return selected() == null ? null : selected().code();
     }
 
     private String label(final Fact fact) {

@@ -19,6 +19,7 @@ class TimeZonesTest {
 
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
     private static final Locale DE = Locale.forLanguageTag("de-DE");
+    private static final Instant INSTANT = Instant.parse("2026-11-24T12:00:00Z");
 
     @Test
     void namesShowWinterAndSummer() {
@@ -29,27 +30,32 @@ class TimeZonesTest {
     }
 
     @Test
-    void rulesAndTransitions() {
-        final var instant = Instant.parse("2026-11-24T12:00:00Z");
-        final var facts = TimeZones.ruleFacts(BERLIN, instant);
+    void rules() {
+        final var facts = TimeZones.ruleFacts(BERLIN, INSTANT);
         assertEquals("+01:00", value(facts, "zone.rule.offset"));
         assertEquals("false", value(facts, "zone.rule.daylightSavings"));
         assertEquals("", value(facts, "zone.rule.shortId"));
         assertEquals("ECT", TimeZones.shortIds(ZoneId.of("Europe/Paris")));
-        assertEquals("", value(TimeZones.ruleFacts(ZoneId.of("+05:30"), instant), "zone.rule.version"));
-        assertEquals("", value(TimeZones.ruleFacts(ZoneId.of("UTC+01:00"), instant), "zone.rule.version"));
+        assertEquals("", value(TimeZones.ruleFacts(ZoneId.of("+05:30"), INSTANT), "zone.rule.version"));
+        assertEquals("", value(TimeZones.ruleFacts(ZoneId.of("UTC+01:00"), INSTANT), "zone.rule.version"));
+    }
 
-        final var transitions = TimeZones.transitionFacts(BERLIN, instant, 2);
+    @Test
+    void transitions() {
+        final var transitions = TimeZones.transitionFacts(BERLIN, INSTANT, 2);
         assertEquals("zone.transition.gap", transitions.getFirst().labelKey());
         assertEquals("2027-03-28T02:00", transitions.getFirst().labelArgs().getFirst());
         assertEquals("+01:00 → +02:00  (PT1H)", transitions.getFirst().value());
         assertEquals("zone.transition.overlap", transitions.get(1).labelKey());
         assertTrue(transitions.get(1).code().contains(
                 "nextTransition(Instant.parse(\""
-                        + TimeZones.nextTransitions(BERLIN, instant, 1).getFirst().getInstant() + "\"))"),
+                        + TimeZones.nextTransitions(BERLIN, INSTANT, 1).getFirst().getInstant() + "\"))"),
                 transitions.get(1).code());
+    }
 
-        final var examples = TimeZones.examples(BERLIN, instant);
+    @Test
+    void examplesStartWithAGap() {
+        final var examples = TimeZones.examples(BERLIN, INSTANT);
         assertEquals(LocalDateTime.of(2027, 3, 28, 2, 30), examples.getFirst().dateTime());
         assertTrue(examples.getFirst().gap());
         assertFalse(examples.get(1).gap());

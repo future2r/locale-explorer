@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javafx.fxml.FXML;
@@ -138,6 +139,13 @@ public final class SortingCategoryController implements CategoryController {
         updateLocales();
     }
 
+    private String choiceText(final LocaleChoice choice, final List<Locale> fixedLocales) {
+        return switch (choice) {
+            case FIXED -> fixedLocales.stream().map(Locale::toLanguageTag).collect(Collectors.joining(", "));
+            case COLUMNS -> this.resources.getString("common.locales.columns");
+        };
+    }
+
     private void updateLocales() {
         this.compared.setLocales(this.state.columnLocales());
         this.boundaries.setLocales(this.boundaryLocalesBox.getValue() == LocaleChoice.COLUMNS
@@ -161,10 +169,7 @@ public final class SortingCategoryController implements CategoryController {
             updateComparing();
         });
         this.sortLocalesBox.getItems().setAll(LocaleChoice.values());
-        this.sortLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
-                ? TextCollation.SORT_LOCALES.stream().map(Locale::toLanguageTag)
-                        .reduce((a, b) -> a + ", " + b).orElse("")
-                : this.resources.getString("common.locales.columns")));
+        this.sortLocalesBox.setConverter(readOnly(choice -> choiceText(choice, TextCollation.SORT_LOCALES)));
         this.sortLocalesBox.setValue(LocaleChoice.FIXED);
         this.sortLocalesBox.setOnAction(_ -> updateSorting());
 
@@ -212,9 +217,7 @@ public final class SortingCategoryController implements CategoryController {
 
     private void initBoundaries() {
         this.boundaryLocalesBox.getItems().setAll(LocaleChoice.values());
-        this.boundaryLocalesBox.setConverter(readOnly(choice -> choice == LocaleChoice.FIXED
-                ? BOUNDARY_LOCALES.stream().map(Locale::toLanguageTag).reduce((a, b) -> a + ", " + b).orElse("")
-                : this.resources.getString("common.locales.columns")));
+        this.boundaryLocalesBox.setConverter(readOnly(choice -> choiceText(choice, BOUNDARY_LOCALES)));
         this.boundaryLocalesBox.setValue(LocaleChoice.FIXED);
         this.boundaryLocalesBox.setOnAction(_ -> updateLocales());
 

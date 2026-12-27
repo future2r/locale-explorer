@@ -8,10 +8,14 @@ import java.text.DateFormat;
 import java.text.DateFormatSymbols;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.time.zone.ZoneRulesProvider;
 import java.util.ArrayList;
 import java.util.Currency;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -176,8 +180,7 @@ public final class SystemInfo {
         }
     }
 
-    private static final java.util.Date FIXED_DATE =
-            java.util.Date.from(java.time.Instant.parse("2026-11-24T13:35:07Z"));
+    private static final Date FIXED_DATE = Date.from(Instant.parse("2026-11-24T13:35:07Z"));
     private static final String DATE_CODE = "var date = Date.from(Instant.parse(\"2026-11-24T13:35:07Z\"));\n";
 
     /// Calls without an explicit locale or time zone, to compare their results under changed
@@ -197,7 +200,7 @@ public final class SystemInfo {
             Experiment.dependent("DateTimeFormatter.ofLocalizedDate(FULL).format(…)",
                     DATE_CODE + "DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)\n"
                             + "        .format(date.toInstant().atZone(ZoneId.systemDefault()));",
-                    () -> java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
+                    () -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
                             .format(FIXED_DATE.toInstant().atZone(ZoneId.systemDefault()))),
             Experiment.dependent("Locale.GERMANY.getDisplayName()", () -> Locale.GERMANY.getDisplayName()),
             Experiment.control("String.CASE_INSENSITIVE_ORDER",

@@ -159,7 +159,7 @@ public final class ListsCategoryController implements CategoryController {
     }
 
     private void updateDateTimeDependent() {
-        updateMessages(false);
+        updateMessages();
         updateFormats();
     }
 
@@ -184,36 +184,41 @@ public final class ListsCategoryController implements CategoryController {
         this.messagePatternBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         this.messagePatternBox.getStyleClass().add("mono");
         this.messageSuggestions = SuggestionBox.install(this.messagePatternBox, this.context, "message.pattern",
-                MESSAGE_SUGGESTIONS, _ -> updateMessages(true));
+                MESSAGE_SUGGESTIONS, value -> {
+                    if (updateMessages()) {
+                        this.messageSuggestions.remember(value);
+                    }
+                });
         this.messageSuggestions.setValue(DEFAULT_MESSAGE);
         Controls.integerSpinner(this.countSpinner, 0, Integer.MAX_VALUE, 1234);
-        this.countSpinner.valueProperty().subscribe((_, _) -> updateMessages(false));
-        this.nameField.setOnAction(_ -> updateMessages(false));
+        this.countSpinner.valueProperty().subscribe((_, _) -> updateMessages());
+        this.nameField.setOnAction(_ -> updateMessages());
         this.nameField.focusedProperty().subscribe((_, focused) -> {
             if (!focused) {
-                updateMessages(false);
+                updateMessages();
             }
         });
-        updateMessages(false);
+        updateMessages();
     }
 
-    private void updateMessages(final boolean remember) {
+    /// Shows the messages for the pattern, or the error.
+    ///
+    /// @return whether the pattern is valid; `false` also while the inputs are not set up yet
+    private boolean updateMessages() {
         if (this.countSpinner.getValueFactory() == null) {
-            return;
+            return false;
         }
         final var dateTime = this.state.resolution().resolved();
         this.dateLabel.setText(dateTime.toInstant().toString());
-        final var pattern = text(this.messagePatternBox);
         try {
-            this.messages.setRows(TextFormats.messageRows(pattern, this.nameField.getText(), dateTime,
-                    this.countSpinner.getValue()));
+            this.messages.setRows(TextFormats.messageRows(text(this.messagePatternBox), this.nameField.getText(),
+                    dateTime, this.countSpinner.getValue()));
             showError(this.messageError, null);
-            if (remember) {
-                this.messageSuggestions.remember(pattern);
-            }
+            return true;
         } catch (final IllegalArgumentException e) {
             this.messages.setRows(List.of());
             showError(this.messageError, Messages.format(this.resources, "message.invalid", e.getMessage()));
+            return false;
         }
     }
 

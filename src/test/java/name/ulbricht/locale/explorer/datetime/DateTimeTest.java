@@ -72,12 +72,20 @@ class DateTimeTest {
         final var polish = Locale.forLanguageTag("pl-PL");
         assertEquals("listopada", DateTimeNames.Kind.MONTHS.name(november, TextStyle.FULL, polish));
         assertEquals("listopad", DateTimeNames.Kind.MONTHS.name(november, TextStyle.FULL_STANDALONE, polish));
+    }
+
+    @Test
+    void samplesOfTheNamesHaveNumbers() {
         assertEquals(12, DateTimeNames.Kind.MONTHS.samples().size());
         assertEquals(7, DateTimeNames.Kind.DAYS_OF_WEEK.samples().size());
         assertEquals(1, DateTimeNames.Kind.DAYS_OF_WEEK.number(DateTimeNames.Kind.DAYS_OF_WEEK.samples().getFirst()));
+        assertEquals(1, DateTimeNames.Kind.MONTHS.number(DateTimeNames.Kind.MONTHS.samples().getFirst()));
+    }
+
+    @Test
+    void namesDoNotUseTheCalendarOfTheLocale() {
         final var hijrah = Locale.forLanguageTag("en-u-ca-islamic-umalqura");
         final var january = DateTimeNames.Kind.MONTHS.samples().getFirst();
-        assertEquals(1, DateTimeNames.Kind.MONTHS.number(january));
         assertEquals("January", DateTimeNames.Kind.MONTHS.name(january, TextStyle.FULL, hijrah));
         final var bce = DateTimeNames.Kind.ERAS.samples().getFirst();
         assertEquals("BC",

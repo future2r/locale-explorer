@@ -48,6 +48,11 @@ class CurrenciesTest {
         final var rows = Currencies.localeCurrencyRows(Locale.GERMAN);
         assertThrows(IllegalArgumentException.class, () -> value(rows, "currency.locale.code", Locale.GERMAN));
         assertEquals("XXX", value(Currencies.formatRows(AMOUNT, null, null), "currency.format.used", Locale.GERMAN));
+    }
+
+    @Test
+    void currencyOfALocale() {
+        final var rows = Currencies.localeCurrencyRows(Locale.GERMAN);
         assertEquals("Euro", value(rows, "currency.locale.nameUi", DE));
         assertEquals("978", value(rows, "currency.locale.numericCode", DE));
         assertEquals("CHF", value(rows, "currency.locale.code", Locale.forLanguageTag("de-DE-u-cu-chf")));

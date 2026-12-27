@@ -14,6 +14,7 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
@@ -67,7 +68,7 @@ public final class Chronologies {
         return rows;
     }
 
-    private static String describe(final ChronoLocalDate date, final java.util.Locale locale) {
+    private static String describe(final ChronoLocalDate date, final Locale locale) {
         return date.getEra().getDisplayName(TextStyle.FULL, locale)
                 + " · " + date.get(ChronoField.YEAR_OF_ERA)
                 + " · " + date.lengthOfMonth()

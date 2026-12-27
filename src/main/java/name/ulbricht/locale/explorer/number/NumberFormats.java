@@ -165,22 +165,12 @@ public final class NumberFormats {
         final var rows = new ArrayList<LocaleProperty>();
         if (pattern != null && !pattern.isEmpty()) {
             if (!localized) {
+                // only checks the pattern
                 new DecimalFormat(pattern);
             }
-            final var apply = localized ? "applyLocalizedPattern" : "applyPattern";
-            rows.add(LocaleProperty.literal(pattern,
-                    locale -> customFormat(pattern, localized, locale).format(value),
-                    locale -> JavaCode.withLocale(locale,
-                            "var format = new DecimalFormat(\"\", DecimalFormatSymbols.getInstance(locale));",
-                            "format." + apply + "(" + JavaCode.string(pattern) + ");",
-                            "format.format(" + NumberOptions.literal(value) + ");")));
             final var negated = negate(value);
-            rows.add(LocaleProperty.literal(pattern + "  (" + negated + ")",
-                    locale -> customFormat(pattern, localized, locale).format(negated),
-                    locale -> JavaCode.withLocale(locale,
-                            "var format = new DecimalFormat(\"\", DecimalFormatSymbols.getInstance(locale));",
-                            "format." + apply + "(" + JavaCode.string(pattern) + ");",
-                            "format.format(" + NumberOptions.literal(negated) + ");")));
+            rows.add(customPatternRow(pattern, value, pattern, localized));
+            rows.add(customPatternRow(pattern + "  (" + negated + ")", negated, pattern, localized));
         }
         for (final var kind : List.of(Kind.NUMBER, Kind.INTEGER, Kind.PERCENT, Kind.CURRENCY)) {
             rows.add(LocaleProperty.of("number.pattern.toPattern", List.of(kind.name()),
@@ -192,6 +182,17 @@ public final class NumberFormats {
                             "((DecimalFormat) " + kind.code() + ").toLocalizedPattern();")));
         }
         return rows;
+    }
+
+    private static LocaleProperty customPatternRow(final String label, final Number value, final String pattern,
+                                                   final boolean localized) {
+        final var applyMethod = localized ? "applyLocalizedPattern" : "applyPattern";
+        return LocaleProperty.literal(label,
+                locale -> customFormat(pattern, localized, locale).format(value),
+                locale -> JavaCode.withLocale(locale,
+                        "var format = new DecimalFormat(\"\", DecimalFormatSymbols.getInstance(locale));",
+                        "format." + applyMethod + "(" + JavaCode.string(pattern) + ");",
+                        "format.format(" + NumberOptions.literal(value) + ");"));
     }
 
     private static DecimalFormat customFormat(final String pattern, final boolean localized, final Locale locale) {

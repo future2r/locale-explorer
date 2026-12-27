@@ -179,29 +179,36 @@ public final class LocaleCategoryController implements CategoryController {
     private void initExtensions() {
         this.preview = new LocaleTable(this.extPreviewTable, this.resources.getString("locale.ext.example"),
                 this.context);
-        var index = 0;
-        for (final var key : LocaleExtensions.KEYS) {
-            final var box = new ComboBox<String>();
-            box.setEditable(true);
-            box.setMaxWidth(Double.MAX_VALUE);
-            box.setVisibleRowCount(15);
-            box.getStyleClass().add("mono");
-            box.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-            box.getItems().add("");
-            box.getItems().addAll(LocaleExtensions.suggestedValues(key));
-            ChoiceHandler.install(box, _ -> updateExtensions());
+        for (var i = 0; i < LocaleExtensions.KEYS.size(); i++) {
+            final var key = LocaleExtensions.KEYS.get(i);
+            final var box = extensionBox(key);
             this.extensionBoxes.put(key, box);
-
-            final var label = new Label(this.resources.getString("locale.ext." + key) + "  (" + key + ")");
-            label.getStyleClass().add("field-label");
-            final var field = new VBox(label, box);
-            field.getStyleClass().add("tool-field");
-            this.extGrid.add(field, index % EXTENSION_COLUMNS, index / EXTENSION_COLUMNS);
-            index++;
+            this.extGrid.add(extensionField(key, box), i % EXTENSION_COLUMNS, i / EXTENSION_COLUMNS);
         }
         this.subscriptions.add(this.state.mainLocaleProperty().subscribe(this::resetExtensions));
         this.subscriptions.add(this.state.dateTimeProperty().subscribe((_, _) -> updatePreviewRows()));
         this.subscriptions.add(this.state.zoneProperty().subscribe((_, _) -> updatePreviewRows()));
+    }
+
+    private ComboBox<String> extensionBox(final String key) {
+        final var box = new ComboBox<String>();
+        box.setEditable(true);
+        box.setMaxWidth(Double.MAX_VALUE);
+        box.setVisibleRowCount(15);
+        box.getStyleClass().add("mono");
+        box.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        box.getItems().add("");
+        box.getItems().addAll(LocaleExtensions.suggestedValues(key));
+        ChoiceHandler.install(box, _ -> updateExtensions());
+        return box;
+    }
+
+    private VBox extensionField(final String key, final ComboBox<String> box) {
+        final var label = new Label(this.resources.getString("locale.ext." + key) + "  (" + key + ")");
+        label.getStyleClass().add("field-label");
+        final var field = new VBox(label, box);
+        field.getStyleClass().add("tool-field");
+        return field;
     }
 
     private void resetExtensions(final Locale base) {
@@ -268,13 +275,17 @@ public final class LocaleCategoryController implements CategoryController {
         this.priorityBox.getStyleClass().add("mono");
         this.prioritySuggestions = SuggestionBox.install(this.priorityBox, this.context, PRIORITY_LIST_FIELD,
                 PRIORITY_LIST_SUGGESTIONS, _ -> {
-                    final var user = this.prioritySuggestions.isUserCommit();
-                    runMatch(user, user);
+                    if (updateMatch()) {
+                        this.prioritySuggestions.remember(priorityList());
+                    }
+                    if (this.prioritySuggestions.isUserCommit()) {
+                        showMatchingCode();
+                    }
                 });
 
         this.modeBox.getItems().setAll(FilteringMode.values());
         this.modeBox.setValue(FilteringMode.AUTOSELECT_FILTERING);
-        this.modeBox.setOnAction(_ -> runMatch(true, false));
+        this.modeBox.setOnAction(_ -> matchAndShowCode());
 
         this.candidatesBox.getItems().setAll(Candidates.values());
         this.candidatesBox.setConverter(readOnly(candidates -> switch (candidates) {
@@ -286,12 +297,12 @@ public final class LocaleCategoryController implements CategoryController {
         this.candidatesBox.setValue(Candidates.ALL);
         this.candidatesBox.setOnAction(_ -> {
             updateCustomCandidatesVisibility();
-            runMatch(true, false);
+            matchAndShowCode();
         });
 
         this.customCandidatesField.setText(DEFAULT_CUSTOM_CANDIDATES);
         this.customCandidatesField.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        this.customCandidatesField.setOnAction(_ -> runMatch(true, false));
+        this.customCandidatesField.setOnAction(_ -> matchAndShowCode());
         updateCustomCandidatesVisibility();
 
         this.rangeColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().getRange()));
@@ -318,50 +329,58 @@ public final class LocaleCategoryController implements CategoryController {
         };
     }
 
-    /// Matches the priority list against the candidates.
+    private void matchAndShowCode() {
+        updateMatch();
+        showMatchingCode();
+    }
+
+    /// Matches the priority list against the candidates and shows the result or the error.
     ///
-    /// @param showCode whether to show the matching code (the user changed something)
-    /// @param remember whether to add the priority list to its history (the user entered it)
-    private void runMatch(final boolean showCode, final boolean remember) {
-        // The value is updated on Enter and on selection; the editor text is only a fallback.
-        final var text = this.priorityBox.getValue() != null ? this.priorityBox.getValue()
-                : this.priorityBox.getEditor().getText();
-        final var mode = this.modeBox.getValue();
+    /// @return whether the priority list is valid
+    private boolean updateMatch() {
         try {
-            final var result = LocaleMatching.match(text, candidates(), mode);
+            final var result = LocaleMatching.match(priorityList(), candidates(), this.modeBox.getValue());
             this.rangesTable.getItems().setAll(result.ranges());
             this.lookupLabel.setText(result.lookup().map(Locale::toLanguageTag)
                     .orElseGet(() -> this.resources.getString("locale.match.noMatch")));
-            final var tags = result.filtered().stream()
-                    .limit(MAX_FILTER_RESULTS_SHOWN)
-                    .map(Locale::toLanguageTag)
-                    .collect(Collectors.joining(", "));
-            final var more = result.filtered().size() > MAX_FILTER_RESULTS_SHOWN ? ", …" : "";
-            this.filterLabel.setText(result.filtered().isEmpty()
-                    ? this.resources.getString("locale.match.noMatch")
-                    : tags + more + "  ("
-                            + Messages.format(this.resources, "locale.match.matches", result.filtered().size()) + ")");
+            this.filterLabel.setText(filterText(result.filtered()));
             showError(this.matchErrorLabel, null);
-            if (remember) {
-                this.prioritySuggestions.remember(text);
-            }
+            return true;
         } catch (final IllegalArgumentException e) {
             this.rangesTable.getItems().clear();
             this.lookupLabel.setText("");
             this.filterLabel.setText("");
             showError(this.matchErrorLabel, Messages.format(this.resources, "locale.match.invalid", e.getMessage()));
-        }
-        if (showCode) {
-            this.context.codePanel().show(this, matchingCode(text, mode));
+            return false;
         }
     }
 
-    private String matchingCode(final String priorityList, final FilteringMode mode) {
+    private String priorityList() {
+        // The value is updated on Enter and on selection; the editor text is only a fallback.
+        return this.priorityBox.getValue() != null ? this.priorityBox.getValue()
+                : this.priorityBox.getEditor().getText();
+    }
+
+    private String filterText(final List<Locale> filtered) {
+        if (filtered.isEmpty()) {
+            return this.resources.getString("locale.match.noMatch");
+        }
+        final var tags = filtered.stream()
+                .limit(MAX_FILTER_RESULTS_SHOWN)
+                .map(Locale::toLanguageTag)
+                .collect(Collectors.joining(", "));
+        final var more = filtered.size() > MAX_FILTER_RESULTS_SHOWN ? ", …" : "";
+        final var count = Messages.format(this.resources, "locale.match.matches", filtered.size());
+        return tags + more + "  (" + count + ")";
+    }
+
+    private void showMatchingCode() {
         final var candidates = switch (this.candidatesBox.getValue()) {
             case ALL -> Locales.AVAILABLE_CODE;
             case UI_LANGUAGES, CUSTOM -> Locales.listCode(candidates());
         };
-        return LocaleMatching.code(priorityList, candidates, mode);
+        this.context.codePanel().show(this,
+                LocaleMatching.code(priorityList(), candidates, this.modeBox.getValue()));
     }
 
     // --- All locales -------------------------------------------------------------------------
@@ -369,32 +388,7 @@ public final class LocaleCategoryController implements CategoryController {
     private void initAllLocales() {
         this.all = new FilterTable<>(this.allTable, Locales.available(), this.filterField, this.countLabel,
                 this.context);
-
-        this.allTagColumn.setCellValueFactory(
-                features -> new ReadOnlyStringWrapper(features.getValue().toLanguageTag()));
-        this.allNameUiColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                features.getValue().getDisplayName(this.uiLocale)));
-        this.allNameOwnColumn.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()));
-        this.allNameOwnColumn.setCellFactory(_ -> new TableCell<>() {
-            @Override
-            protected void updateItem(final Locale locale, final boolean empty) {
-                super.updateItem(locale, empty);
-                if (empty || locale == null) {
-                    setText(null);
-                    Controls.applyScriptFont(this, null);
-                    return;
-                }
-                setText(locale.getDisplayName(locale));
-                setNodeOrientation(Controls.orientation(getText(), locale));
-                Controls.applyScriptFont(this, getText());
-            }
-        });
-        final var collator = Collator.getInstance(this.uiLocale);
-        this.allNameUiColumn.setComparator(collator::compare);
-        this.allNameOwnColumn.setComparator((a, b) -> collator.compare(a.getDisplayName(a), b.getDisplayName(b)));
-        this.allDirectionColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
-                TextDirection.isRightToLeft(features.getValue()) ? "RTL" : "LTR"));
-        this.allTagColumn.setStyle("-fx-alignment: center-left;");
+        initAllColumns();
 
         this.all.onDoubleClick(this.state::setMainLocale);
         final var selected = this.allTable.getSelectionModel().selectedItemProperty();
@@ -407,6 +401,38 @@ public final class LocaleCategoryController implements CategoryController {
         this.withRegionCheck.selectedProperty().subscribe((_, _) -> updateFilter());
         this.rtlOnlyCheck.selectedProperty().subscribe((_, _) -> updateFilter());
         updateFilter();
+    }
+
+    private void initAllColumns() {
+        this.allTagColumn.setCellValueFactory(
+                features -> new ReadOnlyStringWrapper(features.getValue().toLanguageTag()));
+        this.allNameUiColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                features.getValue().getDisplayName(this.uiLocale)));
+        this.allNameOwnColumn.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()));
+        this.allNameOwnColumn.setCellFactory(_ -> new OwnNameCell());
+        final var collator = Collator.getInstance(this.uiLocale);
+        this.allNameUiColumn.setComparator(collator::compare);
+        this.allNameOwnColumn.setComparator((a, b) -> collator.compare(a.getDisplayName(a), b.getDisplayName(b)));
+        this.allDirectionColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
+                TextDirection.isRightToLeft(features.getValue()) ? "RTL" : "LTR"));
+        this.allTagColumn.setStyle("-fx-alignment: center-left;");
+    }
+
+    /// Shows the name of a locale in its own language.
+    private static final class OwnNameCell extends TableCell<Locale, Locale> {
+
+        @Override
+        protected void updateItem(final Locale locale, final boolean empty) {
+            super.updateItem(locale, empty);
+            if (empty || locale == null) {
+                setText(null);
+                Controls.applyScriptFont(this, null);
+                return;
+            }
+            setText(locale.getDisplayName(locale));
+            setNodeOrientation(Controls.orientation(getText(), locale));
+            Controls.applyScriptFont(this, getText());
+        }
     }
 
     private void updateFilter() {

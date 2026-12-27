@@ -86,27 +86,30 @@ final class ChoiceHandler<T> {
         switch (event.getCode()) {
             case UP, DOWN, PAGE_UP, PAGE_DOWN, HOME, END -> this.browsing = true;
             case ENTER -> {
-                if (this.box.isShowing()) {
-                    return;
+                if (!this.box.isShowing()) {
+                    enterPressed();
                 }
-                if (this.box.isEditable()) {
-                    // take over the typed text now; the box would do it only on key release
-                    this.suppressed = true;
-                    try {
-                        this.box.commitValue();
-                    } finally {
-                        this.suppressed = false;
-                    }
-                }
-                this.pending = false;
-                // Enter runs the action also for an unchanged value, to evaluate it again
-                this.chosen = this.box.getValue();
-                this.action.accept(this.chosen);
             }
             default -> {
                 // other keys edit the text or are handled by the combo box
             }
         }
+    }
+
+    private void enterPressed() {
+        if (this.box.isEditable()) {
+            // take over the typed text now; the box would do it only on key release
+            this.suppressed = true;
+            try {
+                this.box.commitValue();
+            } finally {
+                this.suppressed = false;
+            }
+        }
+        this.pending = false;
+        // Enter runs the action also for an unchanged value, to evaluate it again
+        this.chosen = this.box.getValue();
+        this.action.accept(this.chosen);
     }
 
     private void valueChanged() {

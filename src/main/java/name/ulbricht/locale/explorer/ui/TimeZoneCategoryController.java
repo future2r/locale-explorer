@@ -128,33 +128,9 @@ public final class TimeZoneCategoryController implements CategoryController {
 
     @FXML
     private void initialize() {
-        this.names = new LocaleTable(this.namesTable, this.resources.getString("zone.pattern"), this.context);
-        this.world = new LocaleTable(this.worldTable, this.resources.getString("zone.world.zone"), this.context);
-        final var property = this.resources.getString("common.property");
-        final var value = this.resources.getString("common.value");
-        this.rules = new FactTable(this.rulesTable, property, value, this.context);
-        this.transitions = new FactTable(this.transitionsTable, this.resources.getString("zone.transition"), value,
-                this.context);
-        this.resolution = new FactTable(this.resolutionTable, property, value, this.context);
-
-        this.zoneBox.getItems().setAll(this.zoneIds);
-        this.zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        ChoiceHandler.install(this.zoneBox, text -> {
-            try {
-                setZone(ZoneId.of(text == null ? "" : text.strip()));
-                this.zoneBox.pseudoClassStateChanged(ERROR, false);
-            } catch (DateTimeException _) {
-                this.zoneBox.pseudoClassStateChanged(ERROR, true);
-            }
-        });
-        this.addZoneBox.getItems().setAll(this.zoneIds);
-        this.addZoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-
-        this.localDateTimeBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        this.localDateTimeBox.getStyleClass().add("mono");
-        this.localDateTimeSuggestions = SuggestionBox.install(this.localDateTimeBox, this.context, "zone.localDateTime",
-                List.of(), _ -> updateResolution(this.localDateTimeSuggestions.isUserCommit()));
-
+        initTables();
+        initZoneBoxes();
+        initLocalDateTime();
         initAllZones();
 
         // The toolbar zone also moves the instant, so even the same zone needs new instant values.
@@ -169,6 +145,43 @@ public final class TimeZoneCategoryController implements CategoryController {
         this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateLocales));
         this.subscriptions.add(this.state.dateTimeProperty().subscribe((_, _) -> updateDateTimeDependent()));
         updateLocales();
+    }
+
+    private void initTables() {
+        this.names = new LocaleTable(this.namesTable, this.resources.getString("zone.pattern"), this.context);
+        this.world = new LocaleTable(this.worldTable, this.resources.getString("zone.world.zone"), this.context);
+        final var property = this.resources.getString("common.property");
+        final var value = this.resources.getString("common.value");
+        this.rules = new FactTable(this.rulesTable, property, value, this.context);
+        this.transitions = new FactTable(this.transitionsTable, this.resources.getString("zone.transition"), value,
+                this.context);
+        this.resolution = new FactTable(this.resolutionTable, property, value, this.context);
+    }
+
+    private void initZoneBoxes() {
+        this.zoneBox.getItems().setAll(this.zoneIds);
+        this.zoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        ChoiceHandler.install(this.zoneBox, text -> {
+            try {
+                setZone(ZoneId.of(text == null ? "" : text.strip()));
+                this.zoneBox.pseudoClassStateChanged(ERROR, false);
+            } catch (DateTimeException _) {
+                this.zoneBox.pseudoClassStateChanged(ERROR, true);
+            }
+        });
+        this.addZoneBox.getItems().setAll(this.zoneIds);
+        this.addZoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+    }
+
+    private void initLocalDateTime() {
+        this.localDateTimeBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        this.localDateTimeBox.getStyleClass().add("mono");
+        this.localDateTimeSuggestions = SuggestionBox.install(this.localDateTimeBox, this.context, "zone.localDateTime",
+                List.of(), text -> {
+                    if (updateResolution(text.strip())) {
+                        this.localDateTimeSuggestions.remember(text.strip());
+                    }
+                });
     }
 
     private Instant instant() {
@@ -287,18 +300,19 @@ public final class TimeZoneCategoryController implements CategoryController {
 
     // --- Gap and overlap ---------------------------------------------------------------------
 
-    private void updateResolution(final boolean fromUser) {
-        final var text = this.localDateTimeBox.getValue() == null ? "" : this.localDateTimeBox.getValue().strip();
+    /// Shows how a local date-time is resolved, or the error.
+    ///
+    /// @return whether the text is a local date-time
+    private boolean updateResolution(final String text) {
         try {
             final var dateTime = LocalDateTime.parse(text);
             this.resolution.setFacts(TimeZones.resolutionFacts(dateTime, this.zone));
             showError(this.gapError, null);
-            if (fromUser) {
-                this.localDateTimeSuggestions.remember(text);
-            }
+            return true;
         } catch (final DateTimeParseException e) {
             this.resolution.setFacts(List.of());
             showError(this.gapError, Messages.format(this.resources, "zone.gap.invalid", e.getMessage()));
+            return false;
         }
     }
 

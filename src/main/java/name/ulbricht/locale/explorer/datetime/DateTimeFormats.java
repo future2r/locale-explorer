@@ -8,6 +8,8 @@ import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import name.ulbricht.locale.explorer.text.JavaCode;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
@@ -58,66 +60,77 @@ public final class DateTimeFormats {
     /// @param withPatterns `true` to add a row with the pattern after each style
     /// @return the rows
     public static List<LocaleProperty> styleRows(final ZonedDateTime dateTime, final TemporalKind kind,
-                                                 final boolean matrix,
-                                                 final boolean withPatterns) {
+                                                 final boolean matrix, final boolean withPatterns) {
+        final var temporal = kind.from(dateTime);
         final var rows = new ArrayList<LocaleProperty>();
-        if (matrix) {
-            for (final var dateStyle : STYLES) {
-                for (final var timeStyle : STYLES) {
-                    addStyle(rows, dateTime, kind, dateStyle, timeStyle, withPatterns);
-                }
-            }
-        } else {
-            for (final var dateStyle : STYLES) {
-                addStyle(rows, dateTime, kind, dateStyle, null, withPatterns);
-            }
-            for (final var timeStyle : STYLES) {
-                addStyle(rows, dateTime, kind, null, timeStyle, withPatterns);
+        for (final var style : matrix ? combinedStyles() : separateStyles()) {
+            rows.add(LocaleProperty.of(style.labelKey(), style.names(),
+                    locale -> style.formatter().localizedBy(locale).format(temporal),
+                    locale -> code(dateTime, locale,
+                            "DateTimeFormatter." + style.factoryCode(),
+                            "        .localizedBy(locale)",
+                            "        .format(" + kind.expression() + ");")));
+            if (withPatterns) {
+                rows.add(stylePatternRow(style.date(), style.time()));
             }
         }
         return rows;
     }
 
-    private static void addStyle(final List<LocaleProperty> rows, final ZonedDateTime dateTime, final TemporalKind kind,
-                                 final FormatStyle dateStyle, final FormatStyle timeStyle, final boolean withPatterns) {
-        final String labelKey;
-        final List<String> args;
-        final String factory;
-        if (dateStyle != null && timeStyle != null) {
-            labelKey = "datetime.row.dateTime";
-            args = List.of(dateStyle.name(), timeStyle.name());
-            factory = "ofLocalizedDateTime(FormatStyle." + dateStyle + ", FormatStyle." + timeStyle + ")";
-        } else if (dateStyle != null) {
-            labelKey = "datetime.row.date";
-            args = List.of(dateStyle.name());
-            factory = "ofLocalizedDate(FormatStyle." + dateStyle + ")";
-        } else {
-            labelKey = "datetime.row.time";
-            args = List.of(timeStyle.name());
-            factory = "ofLocalizedTime(FormatStyle." + timeStyle + ")";
+    private static List<LocalizedStyle> combinedStyles() {
+        return STYLES.stream()
+                .flatMap(date -> STYLES.stream().map(time -> LocalizedStyle.ofDateTime(date, time)))
+                .toList();
+    }
+
+    private static List<LocalizedStyle> separateStyles() {
+        return Stream.concat(STYLES.stream().map(LocalizedStyle::ofDate), STYLES.stream().map(LocalizedStyle::ofTime))
+                .toList();
+    }
+
+    /// A date style, a time style or both.
+    ///
+    /// @param labelKey    the message key of the label; its arguments are [#names]
+    /// @param date        the date style, or `null`
+    /// @param time        the time style, or `null`
+    /// @param formatter   the formatter, not yet localized
+    /// @param factoryCode the call of [DateTimeFormatter] that creates the formatter
+    private record LocalizedStyle(String labelKey, FormatStyle date, FormatStyle time, DateTimeFormatter formatter,
+                                  String factoryCode) {
+
+        static LocalizedStyle ofDate(final FormatStyle date) {
+            return new LocalizedStyle("datetime.row.date", date, null, DateTimeFormatter.ofLocalizedDate(date),
+                    "ofLocalizedDate(FormatStyle." + date + ")");
         }
-        final var formatter = dateStyle != null && timeStyle != null
-                ? DateTimeFormatter.ofLocalizedDateTime(dateStyle, timeStyle)
-                : dateStyle != null
-                        ? DateTimeFormatter.ofLocalizedDate(dateStyle)
-                        : DateTimeFormatter.ofLocalizedTime(timeStyle);
-        final var temporal = kind.from(dateTime);
-        rows.add(LocaleProperty.of(labelKey, args,
-                locale -> formatter.localizedBy(locale).format(temporal),
-                locale -> code(dateTime, locale,
-                        "DateTimeFormatter." + factory,
-                        "        .localizedBy(locale)",
-                        "        .format(" + kind.expression() + ");")));
-        if (withPatterns) {
-            final var styleArgs = (dateStyle == null ? "null" : "FormatStyle." + dateStyle) + ", "
-                    + (timeStyle == null ? "null" : "FormatStyle." + timeStyle);
-            rows.add(LocaleProperty.of("datetime.row.pattern",
-                    locale -> DateTimeFormatterBuilder.getLocalizedDateTimePattern(
-                            dateStyle, timeStyle, Chronology.ofLocale(locale), locale),
-                    locale -> JavaCode.withLocale(locale,
-                            "DateTimeFormatterBuilder.getLocalizedDateTimePattern(",
-                            "        " + styleArgs + ", Chronology.ofLocale(locale), locale);")));
+
+        static LocalizedStyle ofTime(final FormatStyle time) {
+            return new LocalizedStyle("datetime.row.time", null, time, DateTimeFormatter.ofLocalizedTime(time),
+                    "ofLocalizedTime(FormatStyle." + time + ")");
         }
+
+        static LocalizedStyle ofDateTime(final FormatStyle date, final FormatStyle time) {
+            return new LocalizedStyle("datetime.row.dateTime", date, time,
+                    DateTimeFormatter.ofLocalizedDateTime(date, time),
+                    "ofLocalizedDateTime(FormatStyle." + date + ", FormatStyle." + time + ")");
+        }
+
+        List<String> names() {
+            return Stream.of(this.date, this.time).filter(Objects::nonNull).map(FormatStyle::name).toList();
+        }
+    }
+
+    private static LocaleProperty stylePatternRow(final FormatStyle date, final FormatStyle time) {
+        return LocaleProperty.of("datetime.row.pattern",
+                locale -> DateTimeFormatterBuilder.getLocalizedDateTimePattern(
+                        date, time, Chronology.ofLocale(locale), locale),
+                locale -> JavaCode.withLocale(locale,
+                        "DateTimeFormatterBuilder.getLocalizedDateTimePattern(",
+                        "        " + styleCode(date) + ", " + styleCode(time)
+                                + ", Chronology.ofLocale(locale), locale);"));
+    }
+
+    private static String styleCode(final FormatStyle style) {
+        return style == null ? "null" : "FormatStyle." + style;
     }
 
     /// Rows for localized skeletons, each followed by the resulting pattern.

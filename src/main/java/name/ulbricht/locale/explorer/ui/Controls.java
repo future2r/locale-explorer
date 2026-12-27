@@ -18,6 +18,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.Tooltip;
@@ -208,6 +209,15 @@ final class Controls {
         if (!style.equals(node.getStyle())) {
             node.setStyle(style);
         }
+    }
+
+    /// Returns the item of the row a table cell belongs to.
+    ///
+    /// @param cell the cell
+    /// @param <S>  the type of the rows
+    /// @return the item, or `null` if the cell is empty
+    static <S> S rowItem(final TableCell<S, ?> cell) {
+        return cell.isEmpty() || cell.getTableRow() == null ? null : cell.getTableRow().getItem();
     }
 
     /// Shows a text as tooltip of a control, reusing its tooltip.

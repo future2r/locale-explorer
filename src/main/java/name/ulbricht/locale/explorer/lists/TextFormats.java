@@ -2,6 +2,7 @@ package name.ulbricht.locale.explorer.lists;
 
 import java.text.ListFormat;
 import java.text.MessageFormat;
+import java.text.ParseException;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,7 +74,7 @@ public final class TextFormats {
     private static boolean roundTrips(final ListFormat format, final List<String> items) {
         try {
             return format.parse(format.format(items)).equals(items);
-        } catch (java.text.ParseException | RuntimeException _) {
+        } catch (ParseException | RuntimeException _) {
             return false;
         }
     }
@@ -151,7 +152,7 @@ public final class TextFormats {
     /// Largest width or precision accepted in a format string, see [#formatError].
     public static final int MAX_FORMAT_SIZE = 1000;
 
-    /// A format specifier with optional argument index, flags, width and precision.
+    /// A format specifier with optional argument index, flags, width (group 1) and precision (group 2).
     private static final Pattern FORMAT_SPECIFIER =
             Pattern.compile("%(?:\\d+\\$)?[-#+ 0,(<]*(\\d+)?(?:\\.(\\d+))?[a-zA-Z%]");
 
@@ -166,17 +167,11 @@ public final class TextFormats {
     public static Optional<String> formatError(final String pattern, final double value, final ZonedDateTime dateTime,
                                                final String text, final long number) {
         // A width or precision such as %.999999999f would build a giant string or run out of memory.
-        final var specifier = FORMAT_SPECIFIER.matcher(pattern);
-        while (specifier.find()) {
-            for (final var group : List.of(1, 2)) {
-                final var digits = specifier.group(group);
-                // leading zeros do not make a number larger: %.0001f has precision 1
-                final var significant = digits == null ? null : digits.replaceFirst("^0+(?=.)", "");
-                if (significant != null
-                        && (significant.length() > 4 || Integer.parseInt(significant) > MAX_FORMAT_SIZE)) {
-                    return Optional.of("width or precision above " + MAX_FORMAT_SIZE + ": " + specifier.group());
-                }
-            }
+        final var oversized = FORMAT_SPECIFIER.matcher(pattern).results()
+                .filter(specifier -> isTooLarge(specifier.group(1)) || isTooLarge(specifier.group(2)))
+                .findFirst();
+        if (oversized.isPresent()) {
+            return Optional.of("width or precision above " + MAX_FORMAT_SIZE + ": " + oversized.get().group());
         }
         try {
             String.format(Locale.ROOT, pattern, value, dateTime, text, number);
@@ -184,6 +179,16 @@ public final class TextFormats {
         } catch (final IllegalFormatException e) {
             return Optional.of(e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
         }
+    }
+
+    private static boolean isTooLarge(final String digits) {
+        if (digits == null) {
+            return false;
+        }
+        // leading zeros do not make a number larger: %.0001f has precision 1
+        final var significant = digits.replaceFirst("^0+(?=.)", "");
+        // the length is checked first, as the number may not fit into an int
+        return significant.length() > 4 || Integer.parseInt(significant) > MAX_FORMAT_SIZE;
     }
 
     /// Returns one row per pattern for `String.format(locale, pattern, value, dateTime, text, number)`.

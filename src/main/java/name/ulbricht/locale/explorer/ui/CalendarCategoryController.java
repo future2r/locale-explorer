@@ -19,6 +19,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Subscription;
@@ -172,43 +173,7 @@ public final class CalendarCategoryController implements CategoryController {
 
     private Node sheet(final Locale locale) {
         final var sheet = MonthSheet.of(this.month, locale);
-        final var showWeeks = this.weekNumbersCheck.isSelected();
-        final var offset = showWeeks ? 1 : 0;
-
-        final var grid = new GridPane();
-        grid.getStyleClass().add("month-grid");
-        if (showWeeks) {
-            grid.add(cell("#", "week-number"), 0, 0);
-        }
-        for (var i = 0; i < sheet.weekdays().size(); i++) {
-            grid.add(cell(sheet.weekdays().get(i), "weekday"), i + offset, 0);
-        }
-        final var today = date();
-        for (var row = 0; row < sheet.weeks().size(); row++) {
-            final var week = sheet.weeks().get(row);
-            if (showWeeks) {
-                grid.add(cell(week.number(), "week-number"), 0, row + 1);
-            }
-            for (var column = 0; column < week.days().size(); column++) {
-                final var day = week.days().get(column);
-                final var styleClass = day.date().equals(today) ? "selected-day"
-                        : day.inMonth() ? "day" : "other-month";
-                grid.add(cell(day.text(), styleClass), column + offset, row + 1);
-            }
-        }
-
-        final var title = new Label(sheet.title());
-        Controls.applyScriptFont(title, sheet.title());
-        title.getStyleClass().add("result-value");
-        final var tag = new Label(locale.toLanguageTag());
-        tag.getStyleClass().add("field-label");
-        tag.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        final var spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        final var header = new HBox(title, spacer, tag);
-        header.getStyleClass().add("info-row");
-
-        final var box = new VBox(header, grid);
+        final var box = new VBox(sheetHeader(sheet.title(), locale), sheetGrid(sheet));
         box.getStyleClass().add("month-sheet");
         box.setNodeOrientation(Controls.orientation(sheet.title(), locale));
         // reachable with the keyboard, like the cells of a table
@@ -225,6 +190,54 @@ public final class CalendarCategoryController implements CategoryController {
             showSheetCode(locale);
         });
         return box;
+    }
+
+    private static Node sheetHeader(final String titleText, final Locale locale) {
+        final var title = new Label(titleText);
+        Controls.applyScriptFont(title, titleText);
+        title.getStyleClass().add("result-value");
+        final var tag = new Label(locale.toLanguageTag());
+        tag.getStyleClass().add("field-label");
+        tag.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        final var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        final var header = new HBox(title, spacer, tag);
+        header.getStyleClass().add("info-row");
+        return header;
+    }
+
+    /// Creates the grid: the weekdays in the first row, then one row per week. The week numbers, if
+    /// shown, are in the first column.
+    private Node sheetGrid(final MonthSheet sheet) {
+        final var grid = new GridPane();
+        grid.getStyleClass().add("month-grid");
+        final var showWeeks = this.weekNumbersCheck.isSelected();
+        final var firstDayColumn = showWeeks ? 1 : 0;
+        if (showWeeks) {
+            grid.add(cell("#", "week-number"), 0, 0);
+        }
+        for (var i = 0; i < sheet.weekdays().size(); i++) {
+            grid.add(cell(sheet.weekdays().get(i), "weekday"), firstDayColumn + i, 0);
+        }
+        for (var i = 0; i < sheet.weeks().size(); i++) {
+            final var week = sheet.weeks().get(i);
+            final var row = i + 1;
+            if (showWeeks) {
+                grid.add(cell(week.number(), "week-number"), 0, row);
+            }
+            for (var j = 0; j < week.days().size(); j++) {
+                final var day = week.days().get(j);
+                grid.add(cell(day.text(), dayStyleClass(day)), firstDayColumn + j, row);
+            }
+        }
+        return grid;
+    }
+
+    private String dayStyleClass(final MonthSheet.Day day) {
+        if (day.date().equals(date())) {
+            return "selected-day";
+        }
+        return day.inMonth() ? "day" : "other-month";
     }
 
     private void showSheetCode(final Locale locale) {

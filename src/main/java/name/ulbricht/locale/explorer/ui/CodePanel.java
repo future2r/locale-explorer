@@ -67,6 +67,18 @@ public final class CodePanel {
         table.focusedProperty().subscribe(show);
     }
 
+    /// Brings the code up to date after the rows of a table changed.
+    ///
+    /// @param table the table, which is also the source of the code
+    /// @param code  the code of the selected result, or `null` if there is none
+    void refresh(final TableView<?> table, final String code) {
+        if (table.isFocused()) {
+            show(table, code);
+        } else {
+            update(table, code);
+        }
+    }
+
     /// Replaces the code after the values of its source changed.
     ///
     /// Does nothing if the panel shows the code of another source, or while the user works in the

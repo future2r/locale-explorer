@@ -53,42 +53,28 @@ final class LocaleTable {
         this.resources = context.resources();
         this.codePanel = context.codePanel();
 
-        this.labelColumn = new TableColumn<>(labelHeader);
-        this.labelColumn.setSortable(false);
-        this.labelColumn.setReorderable(false);
-        this.labelColumn.setPrefWidth(220);
-        this.labelColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(label(features.getValue())));
-        this.labelColumn.setCellFactory(_ -> new TableCell<>() {
-            @Override
-            protected void updateItem(final String item, final boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty ? null : item);
-                Controls.applyScriptFont(this, empty ? null : item);
-                Controls.showTooltip(this, empty || item == null ? null : item);
-                // Labels that are code, such as patterns, are always left to right.
-                final var row = empty || getTableRow() == null ? null : getTableRow().getItem();
-                setNodeOrientation(row != null && row.literal()
-                        ? NodeOrientation.LEFT_TO_RIGHT
-                        : NodeOrientation.INHERIT);
-            }
-        });
+        this.labelColumn = labelColumn(labelHeader);
 
         table.getSelectionModel().setCellSelectionEnabled(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        // Only a table the user works with may change the code panel; tables on hidden tabs
-        // also get a focused cell when their rows are set.
-        table.getFocusModel().focusedCellProperty().subscribe(position -> {
-            if (table.isFocused() && !this.restoring) {
-                this.codePanel.show(this, code(position));
-            }
-        });
-        table.focusedProperty().subscribe(focused -> {
-            if (focused) {
-                this.codePanel.show(this, code(table.getFocusModel().getFocusedCell()));
-            }
-        });
         table.setContextMenu(contextMenu());
         table.getColumns().setAll(List.of(this.labelColumn));
+        connectCodePanel();
+    }
+
+    private void connectCodePanel() {
+        // Only a table the user works with may change the code panel; tables on hidden tabs
+        // also get a focused cell when their rows are set.
+        this.table.getFocusModel().focusedCellProperty().subscribe(position -> {
+            if (this.table.isFocused() && !this.restoring) {
+                this.codePanel.show(this.table, code(position));
+            }
+        });
+        this.table.focusedProperty().subscribe(focused -> {
+            if (focused) {
+                this.codePanel.show(this.table, code(this.table.getFocusModel().getFocusedCell()));
+            }
+        });
     }
 
     /// Sets the locale columns.
@@ -126,57 +112,63 @@ final class LocaleTable {
         return rows.stream().map(row -> List.<Object>of(row.labelKey(), row.literal(), row.labelArgs())).toList();
     }
 
+    /// Identifies a cell by its row index and the key of its column, see [#columnKey].
+    private record CellKey(int row, Object column) {
+    }
+
     /// Runs a change of rows or columns and, if wanted, selects the same cells afterwards.
     ///
-    /// Cells are identified by row index and by the locale of their column (or the label
-    /// column); cells whose locale column is gone are dropped. The code panel is updated once
+    /// Cells whose row or locale column is gone are dropped. The code panel is updated once
     /// at the end, not for each intermediate selection, so it does not flicker in live mode.
     private void keepingSelection(final boolean keep, final Runnable change) {
-        record Cell(int row, Object column) {
-        }
         final var selected = this.table.getSelectionModel().getSelectedCells().stream()
-                .map(position -> new Cell(position.getRow(), columnKey(position.getTableColumn())))
+                .map(this::cellKey)
                 .toList();
-        final var focused = this.table.getFocusModel().getFocusedCell();
-        final var focusedCell = focused == null ? null
-                : new Cell(focused.getRow(), columnKey(focused.getTableColumn()));
+        final var focused = Optional.ofNullable(this.table.getFocusModel().getFocusedCell()).map(this::cellKey);
         this.restoring = true;
         try {
             change.run();
             this.table.getSelectionModel().clearSelection();
             // clearSelection() also removes the focus that setAll() put on the first row
             if (keep) {
-                for (final var cell : selected) {
-                    column(cell.column()).filter(_ -> cell.row() >= 0 && cell.row() < this.table.getItems().size())
-                            .ifPresent(column -> this.table.getSelectionModel().select(cell.row(), column));
-                }
-                if (focusedCell != null && focusedCell.row() >= 0 && focusedCell.row() < this.table.getItems().size()) {
-                    column(focusedCell.column())
-                            .ifPresent(column -> this.table.getFocusModel().focus(focusedCell.row(), column));
-                }
+                selected.forEach(this::select);
+                focused.ifPresent(this::focus);
             }
         } finally {
             this.restoring = false;
         }
-        final var code = code(this.table.getFocusModel().getFocusedCell());
-        if (this.table.isFocused()) {
-            this.codePanel.show(this, code);
-        } else {
-            this.codePanel.update(this, code);
-        }
+        this.codePanel.refresh(this.table, code(this.table.getFocusModel().getFocusedCell()));
     }
 
+    private void select(final CellKey cell) {
+        column(cell).ifPresent(column -> this.table.getSelectionModel().select(cell.row(), column));
+    }
+
+    private void focus(final CellKey cell) {
+        column(cell).ifPresent(column -> this.table.getFocusModel().focus(cell.row(), column));
+    }
+
+    private CellKey cellKey(final TablePosition<?, ?> position) {
+        return new CellKey(position.getRow(), columnKey(position.getTableColumn()));
+    }
+
+    /// Returns the locale of a column; the label column, also used for "no column", is its own key.
     private Object columnKey(final TableColumn<?, ?> column) {
         return column == null || column == this.labelColumn ? this.labelColumn : column.getUserData();
     }
 
-    private Optional<TableColumn<LocaleProperty, ?>> column(final Object key) {
-        if (key == this.labelColumn) {
-            return Optional.of(this.labelColumn);
+    /// Returns the column of a cell, or empty if the table no longer has the cell.
+    private Optional<TableColumn<LocaleProperty, ?>> column(final CellKey cell) {
+        if (!hasRow(cell.row())) {
+            return Optional.empty();
         }
         return this.table.getColumns().stream()
-                .filter(column -> key != null && key.equals(column.getUserData()))
+                .filter(column -> columnKey(column).equals(cell.column()))
                 .findFirst();
+    }
+
+    private boolean hasRow(final int row) {
+        return row >= 0 && row < this.table.getItems().size();
     }
 
     /// Highlights invisible and look-alike characters in place, see [MarkedText].
@@ -201,45 +193,100 @@ final class LocaleTable {
         return row.descriptionKey() == null ? label : label + "  —  " + this.resources.getString(row.descriptionKey());
     }
 
+    private TableColumn<LocaleProperty, String> labelColumn(final String header) {
+        final var column = new TableColumn<LocaleProperty, String>(header);
+        column.setSortable(false);
+        column.setReorderable(false);
+        column.setPrefWidth(220);
+        column.setCellValueFactory(features -> new ReadOnlyStringWrapper(label(features.getValue())));
+        column.setCellFactory(_ -> new LabelCell());
+        return column;
+    }
+
     private TableColumn<LocaleProperty, String> localeColumn(final Locale locale) {
         final var column = new TableColumn<LocaleProperty, String>(locale.toLanguageTag());
         column.setUserData(locale);
         column.setSortable(false);
         column.setPrefWidth(200);
         column.setCellValueFactory(features -> new ReadOnlyStringWrapper(value(features.getValue(), locale)));
-        column.setCellFactory(_ -> new TableCell<>() {
-            {
-                // Highlighted values never wrap; cut them off at the cell border instead.
-                final var clip = new Rectangle();
-                clip.widthProperty().bind(widthProperty());
-                clip.heightProperty().bind(heightProperty());
-                setClip(clip);
-            }
-
-            @Override
-            protected void updateItem(final String item, final boolean empty) {
-                super.updateItem(item, empty);
-                final var blank = !empty && item != null && item.isEmpty();
-                final var marked = !empty && item != null && LocaleTable.this.visualize
-                        && CodePoints.hasSpecialCharacters(item);
-                setText(empty || item == null || marked ? null : blank ? NO_VALUE : item);
-                setGraphic(marked ? MarkedText.of(item) : null);
-                setNodeOrientation(Controls.orientation(item, locale));
-                Controls.applyScriptFont(this, empty ? null : item);
-                Controls.showTooltip(this, empty || item == null || blank ? null :
-                        CodePoints.hasSpecialCharacters(item) ? item + "\n" + CodePoints.describe(item) : item);
-                pseudoClassStateChanged(EMPTY, blank);
-                pseudoClassStateChanged(ERROR, !empty && item != null && item.startsWith(ERROR_PREFIX));
-                final var row = empty || getTableRow() == null ? null : getTableRow().getItem();
-                pseudoClassStateChanged(HIGHLIGHT, row != null && row.highlight() != null && highlight(row, locale));
-            }
-        });
+        column.setCellFactory(_ -> new ValueCell(locale));
         return column;
     }
 
-    private static boolean highlight(final LocaleProperty row, final Locale locale) {
+    private static final class LabelCell extends TextCell<LocaleProperty> {
+
+        @Override
+        protected void updateItem(final String item, final boolean empty) {
+            super.updateItem(item, empty);
+            // Labels that are code, such as patterns, are always left to right.
+            final var row = Controls.rowItem(this);
+            setNodeOrientation(row != null && row.literal()
+                    ? NodeOrientation.LEFT_TO_RIGHT
+                    : NodeOrientation.INHERIT);
+        }
+    }
+
+    private final class ValueCell extends TableCell<LocaleProperty, String> {
+
+        private final Locale locale;
+
+        ValueCell(final Locale locale) {
+            this.locale = locale;
+            // Highlighted values never wrap; cut them off at the cell border instead.
+            final var clip = new Rectangle();
+            clip.widthProperty().bind(widthProperty());
+            clip.heightProperty().bind(heightProperty());
+            setClip(clip);
+        }
+
+        @Override
+        protected void updateItem(final String item, final boolean empty) {
+            super.updateItem(item, empty);
+            setNodeOrientation(Controls.orientation(item, this.locale));
+            if (empty || item == null) {
+                clear();
+            } else {
+                show(item);
+            }
+        }
+
+        private void clear() {
+            setText(null);
+            setGraphic(null);
+            Controls.applyScriptFont(this, null);
+            Controls.showTooltip(this, null);
+            pseudoClassStateChanged(EMPTY, false);
+            pseudoClassStateChanged(ERROR, false);
+            pseudoClassStateChanged(HIGHLIGHT, false);
+        }
+
+        private void show(final String value) {
+            if (LocaleTable.this.visualize && CodePoints.hasSpecialCharacters(value)) {
+                setText(null);
+                setGraphic(MarkedText.of(value));
+            } else {
+                setText(value.isEmpty() ? NO_VALUE : value);
+                setGraphic(null);
+            }
+            Controls.applyScriptFont(this, value);
+            Controls.showTooltip(this, tooltipText(value));
+            pseudoClassStateChanged(EMPTY, value.isEmpty());
+            pseudoClassStateChanged(ERROR, value.startsWith(ERROR_PREFIX));
+            final var row = Controls.rowItem(this);
+            pseudoClassStateChanged(HIGHLIGHT, row != null && isHighlighted(row, this.locale));
+        }
+
+        private static String tooltipText(final String value) {
+            if (value.isEmpty()) {
+                return null;
+            }
+            return CodePoints.hasSpecialCharacters(value) ? value + "\n" + CodePoints.describe(value) : value;
+        }
+    }
+
+    private static boolean isHighlighted(final LocaleProperty row, final Locale locale) {
         try {
-            return row.highlight().test(locale);
+            return row.highlight() != null && row.highlight().test(locale);
         } catch (RuntimeException _) {
             return false;
         }
@@ -280,7 +327,7 @@ final class LocaleTable {
     }
 
     private LocaleProperty selectedRow(final TablePosition<?, ?> position) {
-        if (position == null || position.getRow() < 0 || position.getRow() >= this.table.getItems().size()) {
+        if (position == null || !hasRow(position.getRow())) {
             return null;
         }
         return this.table.getItems().get(position.getRow());

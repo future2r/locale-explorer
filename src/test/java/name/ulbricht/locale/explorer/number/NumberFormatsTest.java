@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import name.ulbricht.locale.explorer.text.CodePoints;
 import name.ulbricht.locale.explorer.text.LocaleProperty;
@@ -42,16 +44,18 @@ class NumberFormatsTest {
     }
 
     @Test
-    void specialValues() {
+    void valuesAreParsed() {
         assertTrue(Double.isNaN(NumberOptions.parseValue("NaN").doubleValue()));
         assertEquals(new BigDecimal("1E+21"), NumberOptions.parseValue(" 1e21 "));
-        assertThrows(NumberFormatException.class, () -> NumberOptions.parseValue("x"));
-        assertThrows(NumberFormatException.class, () -> NumberOptions.parseValue("1e999999999"));
-        assertThrows(NumberFormatException.class, () -> NumberOptions.parseValue("1e-1001"));
-        assertThrows(NumberFormatException.class, () -> NumberOptions.parseValue("1e309"));
         assertEquals(new BigDecimal("-1E+308"), NumberOptions.parseValue("-1e308"));
         assertEquals(BigDecimal.valueOf(Double.MAX_VALUE), NumberOptions.parseValue(String.valueOf(Double.MAX_VALUE)));
         assertEquals(1000, NumberOptions.parseDecimal("0." + "1".repeat(1000)).scale());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x", "1e999999999", "1e-1001", "1e309"})
+    void invalidAndTooLargeValuesAreRejected(final String text) {
+        assertThrows(NumberFormatException.class, () -> NumberOptions.parseValue(text));
     }
 
     @Test

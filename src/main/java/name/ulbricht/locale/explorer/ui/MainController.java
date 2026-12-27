@@ -16,6 +16,7 @@ import java.time.zone.ZoneRulesProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.ResourceBundle;
 
 import javafx.application.Platform;
@@ -189,7 +190,14 @@ public final class MainController {
 
     private void initLocales() {
         final var converter = new LocaleConverter(this.state.getUiLanguage().locale());
+        initMainLocale(converter);
+        initCompareLocales(converter);
+        // Code shown for a column refers to its locale; after a locale change it may be gone.
+        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> this.codePanel.clear()));
+        this.subscriptions.add(this.state.getCompareLocales().subscribe(this.codePanel::clear));
+    }
 
+    private void initMainLocale(final LocaleConverter converter) {
         this.mainLocaleBox.getItems().setAll(Locales.available());
         this.mainLocaleBox.setConverter(converter);
         this.mainLocaleBox.setValue(this.state.getMainLocale());
@@ -206,7 +214,9 @@ public final class MainController {
                 this.mainLocaleBox.setValue(locale);
             }
         }));
+    }
 
+    private void initCompareLocales(final LocaleConverter converter) {
         this.addCompareBox.getItems().setAll(Locales.available());
         this.addCompareBox.setConverter(converter);
         ChoiceHandler.install(this.addCompareBox, locale -> {
@@ -218,9 +228,6 @@ public final class MainController {
         });
 
         this.subscriptions.add(this.state.getCompareLocales().subscribe(this::updateCompareChips));
-        // Code shown for a column refers to its locale; after a locale change it may be gone.
-        this.subscriptions.add(this.state.mainLocaleProperty().subscribe((_, _) -> this.codePanel.clear()));
-        this.subscriptions.add(this.state.getCompareLocales().subscribe(this.codePanel::clear));
         updateCompareChips();
     }
 
@@ -259,6 +266,16 @@ public final class MainController {
     }
 
     private void initDateTime() {
+        initDatePicker();
+        initTimeField();
+
+        this.liveCheck.setSelected(this.state.isLive());
+        this.liveCheck.selectedProperty().subscribe(this.state::setLive);
+
+        this.subscriptions.add(this.state.dateTimeProperty().subscribe(this::showDateTime));
+    }
+
+    private void initDatePicker() {
         this.datePicker.setConverter(new LocalDateStringConverter(
                 DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ISO_LOCAL_DATE));
         this.datePicker.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
@@ -277,7 +294,9 @@ public final class MainController {
                 this.state.setDateTime(this.state.getDateTime().with(date));
             }
         });
+    }
 
+    private void initTimeField() {
         this.timeField.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         this.timeField.setOnAction(_ -> commitTime());
         this.timeField.focusedProperty().subscribe((_, focused) -> {
@@ -293,11 +312,6 @@ public final class MainController {
                 commitTime();
             }
         });
-
-        this.liveCheck.setSelected(this.state.isLive());
-        this.liveCheck.selectedProperty().subscribe(this.state::setLive);
-
-        this.subscriptions.add(this.state.dateTimeProperty().subscribe(this::showDateTime));
     }
 
     private void showDateTime(final LocalDateTime dateTime) {
@@ -453,19 +467,18 @@ public final class MainController {
     private record Export(String title, String fileName, List<TableExport.Table> tables) {
     }
 
-    private java.util.Optional<Export> exportTables() {
-        final var view = this.categoryHost.getChildren().isEmpty() ? null : this.categoryHost.getChildren().getFirst();
-        final var result = view == null ? java.util.Optional.<VisibleTables.Result>empty() : VisibleTables.read(view);
+    private Optional<Export> exportTables() {
+        final var result = this.categoryHost.getChildren().stream().findFirst().flatMap(VisibleTables::read);
         if (result.isEmpty()) {
             this.status.show(this.resources.getString("export.noTable"));
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         final var category = this.resources.getString(this.state.getCategory().messageKey());
         final var tab = result.get().tabTitle();
         final var title = tab.isEmpty() ? category : category + " · " + tab;
         final var fileName = (this.state.getCategory().id() + (tab.isEmpty() ? "" : "-" + tab))
                 .replaceAll("[^\\p{L}\\p{N}._-]+", "-").toLowerCase(Locale.ROOT);
-        return java.util.Optional.of(new Export(title, fileName, result.get().tables()));
+        return Optional.of(new Export(title, fileName, result.get().tables()));
     }
 
     private void save(final Export export, final String extension, final String filterKey, final String content) {

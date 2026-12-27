@@ -34,6 +34,10 @@ public final class IconGenerator {
     private static final Path LINUX_ICON = Path.of("src/packaging/linux/locale-explorer.png");
     private static final Path MACOS_ICON = Path.of("src/packaging/macos/locale-explorer.icns");
 
+    private static final Color BLUE = new Color(0x2F6FBF);
+    private static final Color AMBER = new Color(0xF2A93B);
+    private static final Color DARK = new Color(0x3D2600);
+
     private static final int[] WINDOW_SIZES = {16, 20, 24, 32, 40, 48, 64, 128, 256};
     private static final int[] ICO_SIZES = {16, 20, 24, 32, 40, 48, 64, 256};
     private static final int LINUX_SIZE = 256;
@@ -61,21 +65,27 @@ public final class IconGenerator {
     /// @param g the graphics of the canvas, with antialiasing on
     /// @param size the width and height of the canvas in pixels
     private static void draw(final Graphics2D g, final int size) {
-        final var blue = new Color(0x2F6FBF);
-        final var amber = new Color(0xF2A93B);
-        final var dark = new Color(0x3D2600);
+        final var withBadge = size >= 32;
+        drawBackground(g, size);
+        drawGlobe(g, size, withBadge);
+        if (withBadge) {
+            drawBadge(g, size);
+        }
+    }
 
-        // background: a blue rounded square
+    private static void drawBackground(final Graphics2D g, final int size) {
         final var inset = size * 0.03;
         final var corner = size * 0.24;
-        g.setColor(blue);
+        g.setColor(BLUE);
         g.fill(new RoundRectangle2D.Double(inset, inset, size - 2 * inset, size - 2 * inset, corner, corner));
+    }
 
-        // globe: outline, meridian and equator, two more parallels from 32 pixels on
-        final var withBadge = size >= 32;
+    /// Draws the globe: outline, meridian and equator. If there is a badge, the globe is smaller, off
+    /// center and has two more parallels.
+    private static void drawGlobe(final Graphics2D g, final int size, final boolean withBadge) {
         final var diameter = withBadge ? size * 0.60 : size * 0.70;
         final var x = withBadge ? size * 0.12 : (size - diameter) / 2;
-        final var y = withBadge ? size * 0.12 : (size - diameter) / 2;
+        final var y = x;
         final var outline = new Ellipse2D.Double(x, y, diameter, diameter);
         g.setColor(Color.WHITE);
         g.setStroke(new BasicStroke((float) Math.max(1.0, size * 0.055), BasicStroke.CAP_ROUND,
@@ -83,49 +93,61 @@ public final class IconGenerator {
         g.draw(outline);
         g.draw(new Ellipse2D.Double(x + diameter * 0.30, y, diameter * 0.40, diameter));
         g.draw(new Line2D.Double(x, y + diameter / 2, x + diameter, y + diameter / 2));
-        if (!withBadge) {
-            return;
+        if (withBadge) {
+            final var clip = g.getClip();
+            g.clip(outline);
+            g.draw(new Line2D.Double(x, y + diameter * 0.25, x + diameter, y + diameter * 0.25));
+            g.draw(new Line2D.Double(x, y + diameter * 0.75, x + diameter, y + diameter * 0.75));
+            g.setClip(clip);
         }
-        final var clip = g.getClip();
-        g.clip(outline);
-        g.draw(new Line2D.Double(x, y + diameter * 0.25, x + diameter, y + diameter * 0.25));
-        g.draw(new Line2D.Double(x, y + diameter * 0.75, x + diameter, y + diameter * 0.75));
-        g.setClip(clip);
+    }
 
-        // badge: "Aa" on an amber rounded rectangle in the lower right corner
+    /// Draws the badge: "Aa" on an amber rounded rectangle in the lower right corner.
+    private static void drawBadge(final Graphics2D g, final int size) {
         final var width = size * 0.50;
         final var height = size * 0.36;
         final var left = size - width - size * 0.07;
         final var top = size - height - size * 0.07;
         final var badge = new RoundRectangle2D.Double(left, top, width, height, height * 0.5, height * 0.5);
-        g.setColor(amber);
+        g.setColor(AMBER);
         g.fill(badge);
-        g.setColor(blue);
+        g.setColor(BLUE);
         g.setStroke(new BasicStroke((float) Math.max(1.0, size * 0.025)));
         g.draw(badge);
 
-        // "Aa" drawn as strokes (no font): cap height h, total width about 1.4 h plus the stroke
-        final var h = height * 0.56;
-        final var stroke = h * 0.17;
-        final var textWidth = h * 1.38 + stroke;
-        final var ox = left + (width - textWidth) / 2 + stroke / 2;
-        final var oy = top + (height - h) / 2;
-        g.setColor(dark);
+        // centered; the letters are about 1.4 times as wide as high, plus the stroke
+        final var capHeight = height * 0.56;
+        final var stroke = capHeight * 0.17;
+        final var textWidth = capHeight * 1.38 + stroke;
+        g.setColor(DARK);
         g.setStroke(new BasicStroke((float) stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        drawLetters(g, left + (width - textWidth) / 2 + stroke / 2, top + (height - capHeight) / 2, capHeight);
+    }
+
+    /// Draws "Aa" as strokes, without a font.
+    ///
+    /// @param g the graphics, with color and stroke set
+    /// @param x the left end of the capital A
+    /// @param y the top of the capital A
+    /// @param capHeight the height of the capital A
+    private static void drawLetters(final Graphics2D g, final double x, final double y, final double capHeight) {
+        final var baseline = y + capHeight;
+
         // capital A: two legs and the crossbar
         final var capitalA = new Path2D.Double();
-        capitalA.moveTo(ox, oy + h);
-        capitalA.lineTo(ox + h * 0.31, oy);
-        capitalA.lineTo(ox + h * 0.62, oy + h);
-        capitalA.moveTo(ox + h * 0.14, oy + h * 0.64);
-        capitalA.lineTo(ox + h * 0.48, oy + h * 0.64);
+        capitalA.moveTo(x, baseline);
+        capitalA.lineTo(x + capHeight * 0.31, y);
+        capitalA.lineTo(x + capHeight * 0.62, baseline);
+        capitalA.moveTo(x + capHeight * 0.14, y + capHeight * 0.64);
+        capitalA.lineTo(x + capHeight * 0.48, y + capHeight * 0.64);
         g.draw(capitalA);
-        // small a: round bowl with a stem on the right (x-height 0.68 h)
-        final var bowlWidth = h * 0.50;
-        final var bowlHeight = h * 0.62;
-        final var bowlLeft = ox + h * 0.80;
-        g.draw(new Ellipse2D.Double(bowlLeft, oy + h - bowlHeight, bowlWidth, bowlHeight));
-        g.draw(new Line2D.Double(bowlLeft + bowlWidth, oy + h * 0.34, bowlLeft + bowlWidth, oy + h));
+
+        // small a: round bowl with a stem on the right
+        final var bowlWidth = capHeight * 0.50;
+        final var bowlHeight = capHeight * 0.62;
+        final var bowlLeft = x + capHeight * 0.80;
+        g.draw(new Ellipse2D.Double(bowlLeft, baseline - bowlHeight, bowlWidth, bowlHeight));
+        g.draw(new Line2D.Double(bowlLeft + bowlWidth, y + capHeight * 0.34, bowlLeft + bowlWidth, baseline));
     }
 
     /// Writes the icon in one size as a PNG file.

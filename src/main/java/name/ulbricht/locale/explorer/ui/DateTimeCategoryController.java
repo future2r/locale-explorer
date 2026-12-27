@@ -287,6 +287,11 @@ public final class DateTimeCategoryController implements CategoryController {
             }
         });
 
+        initNamesTable();
+        this.namesKindBox.setValue(DateTimeNames.Kind.MONTHS);
+    }
+
+    private void initNamesTable() {
         final var numberColumn = new TableColumn<TemporalAccessor, String>(
                 this.resources.getString("datetime.names.number"));
         numberColumn.setSortable(false);
@@ -303,18 +308,19 @@ public final class DateTimeCategoryController implements CategoryController {
         this.namesTable.getSelectionModel().setCellSelectionEnabled(true);
         this.context.codePanel().follow(this.namesTable, this.namesTable.getFocusModel().focusedCellProperty(),
                 this::nameCode);
-
-        this.namesKindBox.setValue(DateTimeNames.Kind.MONTHS);
     }
 
     /// Returns the Java code of the focused name, or `null` if there is none.
     private String nameCode() {
         final var position = this.namesTable.getFocusModel().getFocusedCell();
-        if (position != null && position.getTableColumn() != null
-                && position.getTableColumn().getUserData() instanceof TextStyle style
-                && position.getRow() >= 0 && position.getRow() < this.namesTable.getItems().size()) {
-            return this.namesKindBox.getValue().code(this.namesTable.getItems().get(position.getRow()), style,
-                    this.namesLocaleBox.getValue());
+        if (position == null || position.getRow() < 0 || position.getRow() >= this.namesTable.getItems().size()) {
+            return null;
+        }
+        // the column with the numbers has no style
+        if (position.getTableColumn() != null
+                && position.getTableColumn().getUserData() instanceof TextStyle style) {
+            final var sample = this.namesTable.getItems().get(position.getRow());
+            return this.namesKindBox.getValue().code(sample, style, this.namesLocaleBox.getValue());
         }
         return null;
     }
@@ -325,22 +331,30 @@ public final class DateTimeCategoryController implements CategoryController {
         column.setSortable(false);
         column.setPrefWidth(130);
         column.setCellValueFactory(features -> new ReadOnlyStringWrapper(name(features.getValue(), style)));
-        column.setCellFactory(_ -> new TableCell<>() {
-            @Override
-            protected void updateItem(final String item, final boolean empty) {
-                super.updateItem(item, empty);
-                final var locale = DateTimeCategoryController.this.namesLocaleBox.getValue();
-                setText(empty ? null : item);
-                Controls.applyScriptFont(this, empty ? null : item);
-                setNodeOrientation(locale == null ? NodeOrientation.INHERIT : Controls.orientation(item, locale));
-                var differs = false;
-                if (!empty && style.isStandalone() && getTableRow() != null && getTableRow().getItem() != null) {
-                    differs = !item.equals(name(getTableRow().getItem(), style.asNormal()));
-                }
-                pseudoClassStateChanged(DIFFERS, differs);
-            }
-        });
+        column.setCellFactory(_ -> new NameCell(style));
         return column;
+    }
+
+    /// Shows a name; a standalone form is highlighted if it differs from the normal form.
+    private final class NameCell extends TableCell<TemporalAccessor, String> {
+
+        private final TextStyle style;
+
+        NameCell(final TextStyle style) {
+            this.style = style;
+        }
+
+        @Override
+        protected void updateItem(final String item, final boolean empty) {
+            super.updateItem(item, empty);
+            final var locale = DateTimeCategoryController.this.namesLocaleBox.getValue();
+            setText(empty ? null : item);
+            Controls.applyScriptFont(this, empty ? null : item);
+            setNodeOrientation(locale == null ? NodeOrientation.INHERIT : Controls.orientation(item, locale));
+            final var sample = Controls.rowItem(this);
+            pseudoClassStateChanged(DIFFERS, sample != null && this.style.isStandalone()
+                    && !item.equals(name(sample, this.style.asNormal())));
+        }
     }
 
     private String name(final TemporalAccessor sample, final TextStyle style) {

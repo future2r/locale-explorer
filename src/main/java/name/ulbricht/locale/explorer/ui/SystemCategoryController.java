@@ -134,26 +134,35 @@ public final class SystemCategoryController implements CategoryController {
         this.defaultZoneBox.setValue(TimeZone.getDefault().getID());
         this.defaultZoneBox.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
 
+        initExperiments();
+    }
+
+    private void initExperiments() {
         this.experimentTable.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         this.experimentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         this.callColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().call()));
         this.originalColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(
                 SystemInfo.originalValue(features.getValue())));
         this.currentColumn.setCellValueFactory(features -> new ReadOnlyStringWrapper(features.getValue().evaluate()));
-        this.currentColumn.setCellFactory(_ -> new TableCell<>() {
-            @Override
-            protected void updateItem(final String item, final boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty ? null : item);
-                Controls.applyScriptFont(this, empty ? null : item);
-                final var row = empty || getTableRow() == null ? null : getTableRow().getItem();
-                pseudoClassStateChanged(DIFFERS, row != null && !SystemInfo.originalValue(row).equals(item));
-            }
-        });
+        this.currentColumn.setCellFactory(_ -> new CurrentValueCell());
         final var selected = this.experimentTable.getSelectionModel().selectedItemProperty();
         this.context.codePanel().follow(this.experimentTable, selected,
                 () -> selected.get() == null ? null : selected.get().code());
         this.experimentTable.getItems().setAll(SystemInfo.EXPERIMENTS);
+    }
+
+    /// Shows the current result of an experiment, highlighted if it differs from the original one.
+    private static final class CurrentValueCell extends TableCell<Experiment, String> {
+
+        @Override
+        protected void updateItem(final String item, final boolean empty) {
+            super.updateItem(item, empty);
+            setText(empty ? null : item);
+            Controls.applyScriptFont(this, empty ? null : item);
+            final var experiment = Controls.rowItem(this);
+            pseudoClassStateChanged(DIFFERS,
+                    experiment != null && !SystemInfo.originalValue(experiment).equals(item));
+        }
     }
 
     @FXML

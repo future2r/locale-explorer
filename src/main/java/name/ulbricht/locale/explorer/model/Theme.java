@@ -1,5 +1,7 @@
 package name.ulbricht.locale.explorer.model;
 
+import java.util.Locale;
+
 /// The color theme of the user interface.
 public enum Theme {
 
@@ -14,7 +16,7 @@ public enum Theme {
     ///
     /// @return the message key
     public String messageKey() {
-        return "theme." + name().toLowerCase(java.util.Locale.ROOT);
+        return "theme." + name().toLowerCase(Locale.ROOT);
     }
 
     /// Parses a stored name, falling back to [#SYSTEM].

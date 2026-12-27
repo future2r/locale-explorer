@@ -82,21 +82,27 @@ class ViewsTest {
     @EnumSource(Category.class)
     void mainWindowShowsTheCategory(final Category category) throws Exception {
         FxThread.run(() -> {
-            final var state = state(UiLanguage.ENGLISH, category);
-            final var loader = loadMain(state);
+            final var loader = loadMain(state(UiLanguage.ENGLISH, category));
             final Parent root = loader.getRoot();
             assertFalse(tables(root.lookup(".category-host")).isEmpty());
 
             final var settings = (MenuButton) root.lookup(".settings-button");
             assertInputsAreNamed(((CustomMenuItem) settings.getItems().getFirst()).getContent());
+            ((MainController) loader.getController()).dispose();
+        });
+    }
 
-            final var hint = (Label) root.lookup(".resolution-hint");
+    @ParameterizedTest
+    @EnumSource(Category.class)
+    void resolutionHintNamesTheOffsetOfAnOverlap(final Category category) throws Exception {
+        TestView.withMainWindow(category, window -> {
+            final var state = window.state();
+            final var hint = (Label) window.root().lookup(".resolution-hint");
             assertFalse(hint.isVisible());
             state.setDateTime(LocalDateTime.of(2027, 10, 31, 2, 30));
             assertTrue(hint.getText().contains("earlier offset +02:00"), hint.getText());
             state.setNow(Instant.parse("2027-10-31T01:30:01Z"));
             assertTrue(hint.getText().contains("later offset +01:00"), hint.getText());
-            ((MainController) loader.getController()).dispose();
         });
     }
 

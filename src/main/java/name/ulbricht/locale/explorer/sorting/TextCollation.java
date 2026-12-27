@@ -8,6 +8,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import name.ulbricht.locale.explorer.text.CodePoints;
@@ -125,7 +126,7 @@ public final class TextCollation {
                                                 final Locale reference) {
         final var codePointOrder = words.stream().sorted().toList();
         final var referenceOrder = sort(words, reference, strength, decomposition);
-        final var wordsCode = words.stream().map(JavaCode::string).reduce((a, b) -> a + ", " + b).orElse("");
+        final var wordsCode = words.stream().map(JavaCode::string).collect(Collectors.joining(", "));
         final var rows = new ArrayList<LocaleProperty>();
         for (var i = 0; i < words.size(); i++) {
             final var index = i;
@@ -192,7 +193,12 @@ public final class TextCollation {
     }
 
     private static String symbol(final int comparison) {
-        return comparison < 0 ? "<  (" + comparison + ")" : comparison > 0 ? ">  (" + comparison + ")" : "=  (0)";
+        final var sign = switch (Integer.signum(comparison)) {
+            case -1 -> "<";
+            case 1 -> ">";
+            default -> "=";
+        };
+        return sign + "  (" + comparison + ")";
     }
 
     // --- Text boundaries ---------------------------------------------------------------------

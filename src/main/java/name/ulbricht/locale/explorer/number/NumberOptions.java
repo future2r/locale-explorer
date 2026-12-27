@@ -92,8 +92,12 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @param value the value
     /// @return for example `new BigDecimal("-1234567.891")`
     public static String literal(final Number value) {
-        if (value instanceof Double d) {
-            return d.isNaN() ? "Double.NaN" : d > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
+        // doubles occur only as special values, see parseValue
+        if (value instanceof Double special) {
+            if (special.isNaN()) {
+                return "Double.NaN";
+            }
+            return special > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
         }
         return "new BigDecimal(\"" + value + "\")";
     }

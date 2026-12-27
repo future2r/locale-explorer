@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.format.ResolverStyle;
 import java.time.temporal.TemporalAccessor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,7 +32,7 @@ public final class DateTimeParsing {
         ///
         /// @return the parsers
         public static List<Parser> standard() {
-            final var parsers = new java.util.ArrayList<Parser>();
+            final var parsers = new ArrayList<Parser>();
             for (final var style : DateTimeFormats.STYLES) {
                 parsers.add(new Parser("datetime.row.date", List.of(style.name()),
                         DateTimeFormatter.ofLocalizedDate(style),
