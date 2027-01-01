@@ -320,7 +320,7 @@ final class LocaleTable {
     /// Returns the locale of the column of a cell; for the label column the first locale.
     private Locale localeOf(final TablePosition<?, ?> position) {
         if (position.getTableColumn() != null
-                && position.getTableColumn().getUserData() instanceof Locale columnLocale) {
+                && position.getTableColumn().getUserData() instanceof final Locale columnLocale) {
             return columnLocale;
         }
         return this.locales.isEmpty() ? null : this.locales.getFirst();

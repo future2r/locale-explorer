@@ -91,7 +91,7 @@ final class Views {
     static List<TableView<?>> tables(final Node root) {
         final var tables = new ArrayList<TableView<?>>();
         for (final var node : descendants(root)) {
-            if (node instanceof TableView<?> table) {
+            if (node instanceof final TableView<?> table) {
                 tables.add(table);
             }
         }

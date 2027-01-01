@@ -396,7 +396,7 @@ public final class MainController {
         final var view = CategoryViews.load(category, context);
         this.categoryController = view.controller();
         this.categoryHost.getChildren().setAll(view.node());
-        if (view.node().lookup(".category-tabs") instanceof TabPane tabs) {
+        if (view.node().lookup(".category-tabs") instanceof final TabPane tabs) {
             tabs.getSelectionModel().selectedItemProperty().subscribe((_, _) -> this.codePanel.clear());
         }
     }

@@ -318,7 +318,7 @@ public final class DateTimeCategoryController implements CategoryController {
         }
         // the column with the numbers has no style
         if (position.getTableColumn() != null
-                && position.getTableColumn().getUserData() instanceof TextStyle style) {
+                && position.getTableColumn().getUserData() instanceof final TextStyle style) {
             final var sample = this.namesTable.getItems().get(position.getRow());
             return this.namesKindBox.getValue().code(sample, style, this.namesLocaleBox.getValue());
         }

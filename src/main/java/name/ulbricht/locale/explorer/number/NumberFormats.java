@@ -206,7 +206,7 @@ public final class NumberFormats {
     }
 
     private static Number negate(final Number value) {
-        return value instanceof BigDecimal decimal ? decimal.negate() : -value.doubleValue();
+        return value instanceof final BigDecimal decimal ? decimal.negate() : -value.doubleValue();
     }
 
     // --- Compact -----------------------------------------------------------------------------

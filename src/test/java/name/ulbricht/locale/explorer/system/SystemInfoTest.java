@@ -10,7 +10,6 @@ import java.util.TimeZone;
 
 import org.junit.jupiter.api.Test;
 
-
 class SystemInfoTest {
 
     @Test

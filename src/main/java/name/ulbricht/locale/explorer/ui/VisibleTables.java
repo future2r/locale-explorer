@@ -32,7 +32,7 @@ final class VisibleTables {
     static Optional<Result> read(final Node categoryView) {
         var container = categoryView;
         var tabTitle = "";
-        if (categoryView.lookup(".category-tabs") instanceof TabPane tabs
+        if (categoryView.lookup(".category-tabs") instanceof final TabPane tabs
                 && tabs.getSelectionModel().getSelectedItem() != null) {
             final var tab = tabs.getSelectionModel().getSelectedItem();
             container = tab.getContent();
@@ -43,7 +43,8 @@ final class VisibleTables {
         }
         final var tables = new ArrayList<TableExport.Table>();
         for (final var node : container.lookupAll(".table-view")) {
-            if (node instanceof TableView<?> table && table.isVisible() && !table.getVisibleLeafColumns().isEmpty()) {
+            if (node instanceof final TableView<?> table && table.isVisible()
+                    && !table.getVisibleLeafColumns().isEmpty()) {
                 tables.add(contents(table));
             }
         }

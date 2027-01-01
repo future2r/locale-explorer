@@ -61,7 +61,7 @@ final class ChoiceHandler<T> {
         });
         // Escape in the open list closes it before the box sees the key; catch it in the list.
         box.skinProperty().subscribe(skin -> {
-            if (skin instanceof ComboBoxListViewSkin<?> listSkin) {
+            if (skin instanceof final ComboBoxListViewSkin<?> listSkin) {
                 listSkin.getPopupContent().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
                     if (event.getCode() == KeyCode.ESCAPE) {
                         handler.cancelled = true;

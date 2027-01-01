@@ -86,7 +86,7 @@ record TestView(AppState state, Parent root, Function<String, Node> finder, Text
     /// Presses the button with a text.
     void press(final String text) {
         Views.descendants(this.root).stream()
-                .filter(node -> node instanceof Button button && text.equals(button.getText()))
+                .filter(node -> node instanceof final Button button && text.equals(button.getText()))
                 .map(Button.class::cast).findFirst().orElseThrow().fire();
     }
 

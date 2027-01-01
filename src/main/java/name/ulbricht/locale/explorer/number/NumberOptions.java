@@ -93,7 +93,7 @@ public record NumberOptions(int minimumIntegerDigits, int minimumFractionDigits,
     /// @return for example `new BigDecimal("-1234567.891")`
     public static String literal(final Number value) {
         // doubles occur only as special values, see parseValue
-        if (value instanceof Double special) {
+        if (value instanceof final Double special) {
             if (special.isNaN()) {
                 return "Double.NaN";
             }

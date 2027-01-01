@@ -130,11 +130,11 @@ final class Controls {
     }
 
     private static void nameInput(final Node input, final Node previous) {
-        if (previous instanceof Label label) {
+        if (previous instanceof final Label label) {
             label.setLabelFor(input);
-        } else if (input instanceof TextInputControl field) {
+        } else if (input instanceof final TextInputControl field) {
             field.setAccessibleText(field.getPromptText());
-        } else if (input instanceof ComboBoxBase<?> box) {
+        } else if (input instanceof final ComboBoxBase<?> box) {
             box.setAccessibleText(box.getPromptText());
         }
     }
